@@ -38,15 +38,113 @@
 // Paste your Supabase project URL and anon/publishable key here after following README.md.
 const SUPABASE_URL = 'https://ouddptrnlhdsskedbxcw.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_e-D1ecST1zdky380DX7QrA_CK7woOCN';
-const CATEGORIES=['Food & Dining','Groceries','Transport','Shopping','Bills & Utilities','Health','Entertainment','Education','Travel','Salary','Business','Transfer','Other'];
-const DEFAULT_RULES=[['daraz','Shopping'],['amazon','Shopping'],['mart','Groceries'],['bhatbhateni','Groceries'],['big mart','Groceries'],['restaurant','Food & Dining'],['cafe','Food & Dining'],['foodmandu','Food & Dining'],['pathao','Transport'],['indrive','Transport'],['taxi','Transport'],['fuel','Transport'],['petrol','Transport'],['nepal telecom','Bills & Utilities'],['ntc','Bills & Utilities'],['ncell','Bills & Utilities'],['electricity','Bills & Utilities'],['hospital','Health'],['pharmacy','Health'],['medical','Health'],['salary','Salary'],['payroll','Salary'],['school','Education'],['college','Education'],['movie','Entertainment']];
+
+const EXPENSE_CATEGORIES = [
+  'Travel',
+  'Taxes',
+  'Investments',
+  'Petty Cash Expenses',
+  'Auto And Transport',
+  'Insurance',
+  'Entertainment',
+  'Shopping',
+  'Food And Dining',
+  'Loans',
+  'Health And Fitness',
+  'Education',
+  'Gifts And Donations',
+  'Bills And Utilities',
+  'Gas And Fuel',
+  'Subscriptions',
+  'Others',
+  'Groceries',
+  'Our Wedding',
+  'Plants',
+  'Jewelry Raw Materials'
+];
+
+const INCOME_CATEGORIES = [
+  'Bank Interest',
+  'Business',
+  'Others',
+  'Petty Cash Income',
+  'Bonus',
+  'Payroll',
+  'Dividend'
+];
+
+const CATEGORIES = [
+  ...EXPENSE_CATEGORIES,
+  ...INCOME_CATEGORIES,
+  'Transfer'
+];
+
+const DEFAULT_RULES = [
+  ['daraz', 'Shopping'],
+  ['amazon', 'Shopping'],
+  ['bhatbhateni', 'Groceries'],
+  ['big mart', 'Groceries'],
+  ['supermarket', 'Groceries'],
+  ['grocery', 'Groceries'],
+  ['restaurant', 'Food And Dining'],
+  ['cafe', 'Food And Dining'],
+  ['foodmandu', 'Food And Dining'],
+  ['pathao', 'Auto And Transport'],
+  ['indrive', 'Auto And Transport'],
+  ['taxi', 'Auto And Transport'],
+  ['petrol', 'Gas And Fuel'],
+  ['fuel', 'Gas And Fuel'],
+  ['airlines', 'Travel'],
+  ['hotel', 'Travel'],
+  ['hospital', 'Health And Fitness'],
+  ['pharmacy', 'Health And Fitness'],
+  ['medical', 'Health And Fitness'],
+  ['insurance', 'Insurance'],
+  ['electricity', 'Bills And Utilities'],
+  ['nea', 'Bills And Utilities'],
+  ['internet', 'Bills And Utilities'],
+  ['ntc', 'Bills And Utilities'],
+  ['ncell', 'Bills And Utilities'],
+  ['netflix', 'Subscriptions'],
+  ['youtube', 'Subscriptions'],
+  ['spotify', 'Subscriptions'],
+  ['school', 'Education'],
+  ['college', 'Education'],
+  ['movie', 'Entertainment'],
+  ['cinema', 'Entertainment'],
+  ['atm', 'Petty Cash Expenses'],
+  ['cash withdrawal', 'Petty Cash Expenses'],
+  ['salary', 'Payroll'],
+  ['payroll', 'Payroll'],
+  ['bonus', 'Bonus'],
+  ['dividend', 'Dividend'],
+  ['interest', 'Bank Interest']
+];
 let sb=null,user=null,accounts=[],transactions=[],rules=[],pendingRows=[],pendingFileName='';let isSignup=false;
 const $=id=>document.getElementById(id);const npr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'NPR',maximumFractionDigits:2}).format(Number(n)||0);const today=()=>new Date().toISOString().slice(0,10);const monthStart=()=>today().slice(0,7)+'-01';
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function showModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
 function configured(){return SUPABASE_URL.startsWith('https://')&&!SUPABASE_ANON_KEY.startsWith('YOUR_')&&window.supabase}
 function setSync(s){$('syncStatus').textContent=s}
-function autoCategory(desc){let d=(desc||'').toLowerCase();for(const r of rules){if(d.includes(r.keyword.toLowerCase()))return r.category}for(const [k,c] of DEFAULT_RULES){if(d.includes(k))return c}return 'Other'}
+
+function autoCategory(desc, bankType = '', txnType = 'expense') {
+  const d = (String(desc || '') + ' ' + String(bankType || '')).toLowerCase();
+
+  // User-created rules have priority.
+  for (const r of rules) {
+    if (d.includes(String(r.keyword).toLowerCase())) {
+      return r.category;
+    }
+  }
+
+  // Built-in rules.
+  for (const [keyword, category] of DEFAULT_RULES) {
+    if (d.includes(keyword)) return category;
+  }
+
+  // Direction-specific fallbacks.
+  return txnType === 'income' ? 'Others' : 'Others';
+}
 function fillSelect(id,items,first){let el=$(id);if(!el)return;let old=el.value;el.innerHTML=(first||'')+items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function monthTx(){return transactions.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7))}
