@@ -270,7 +270,23 @@ function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactio
 async function saveRule(){let keyword=$('rKeyword').value.trim(),category=$('rCategory').value;if(!keyword){toast('Enter a keyword.');return}let {error}=await sb.from('category_rules').insert({user_id:user.id,keyword,category});if(error){toast(error.message);return}closeModal('ruleModal');$('rKeyword').value='';await loadData();toast('Rule added.')}
 async function deleteRule(id){let {error}=await sb.from('category_rules').delete().eq('id',id);if(error){toast(error.message);return}await loadData()}
 function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name))}
-function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}$('fDate').value=today();$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');showModal('txnModal')};$('fType').onchange=()=>{$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer')};$('addAccountBtn').onclick=()=>showModal('accountModal');$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;$('txnSearch').oninput=filterTransactions;$('txnAccountFilter').onchange=filterTransactions;}
+function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}$('fDate').value=today();$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');showModal('txnModal')};$('fType').onchange = () => {
+  $('transferTargetWrap').classList.toggle(
+    'hidden',
+    $('fType').value !== 'transfer'
+  );
+
+  const categories = $('fType').value === 'income'
+    ? INCOME_CATEGORIES
+    : $('fType').value === 'transfer'
+      ? ['Transfer']
+      : EXPENSE_CATEGORIES;
+
+  fillSelect(
+    'fCategory',
+    categories.map(c => ({value:c,label:c}))
+  );
+};$('addAccountBtn').onclick=()=>showModal('accountModal');$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;$('txnSearch').oninput=filterTransactions;$('txnAccountFilter').onchange=filterTransactions;}
 async function boot(){wire();if(!configured()){$('authView').classList.remove('hidden');$('authTitle').textContent='Set up your free app';$('authButton').textContent='Setup instructions';$('authButton').onclick=()=>toast('Open README.md and follow the Supabase setup steps, then add your project URL and anon key in index.html.');return}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let {data:{session}}=await sb.auth.getSession();if(session){user=session.user;await enterApp()}sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session){user=session.user;await enterApp()}})}
 boot();
 </script></body></html>
