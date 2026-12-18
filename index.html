@@ -166,7 +166,92 @@ async function saveTxn(){let date=$('fDate').value,desc=$('fDesc').value.trim(),
 function normHeader(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function findCol(headers,patterns){return headers.findIndex(h=>patterns.includes(normHeader(h))||patterns.some(p=>normHeader(h).includes(p)))}
 function parseDate(v){if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);if(typeof v==='number'&&window.XLSX){let d=XLSX.SSF.parse_date_code(v);if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}let s=String(v||'').trim();if(!s)return '';let d=new Date(s);if(!isNaN(d))return d.toISOString().slice(0,10);let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return ''}
-function parseStatement(rows){if(!rows.length)return [];let headers=rows[0].map(x=>String(x||''));let di=findCol(headers,['date','transactiondate','valuedate','txndate']),de=findCol(headers,['description','particulars','narration','details','remarks','transactiondetails']),am=findCol(headers,['amount','transactionamount','amt']),db=findCol(headers,['debit','withdrawal','withdrawals','dr']),cr=findCol(headers,['credit','deposit','deposits','cr']);if(di<0||de<0||(am<0&&db<0&&cr<0)){throw Error('Could not recognise columns. Please use headers like Date, Description, Debit, Credit or Amount.')}return rows.slice(1).map(r=>{let date=parseDate(r[di]),description=String(r[de]||'').trim();if(!date||!description)return null;let amount=0;if(db>=0||cr>=0){let debit=Number(String(r[db]??'').replace(/[,₹रु\s]/g,''))||0,credit=Number(String(r[cr]??'').replace(/[,₹रु\s]/g,''))||0;amount=credit-debit}else amount=Number(String(r[am]??'').replace(/[,₹रु\s]/g,''))||0;return {txn_date:date,description,amount,category:autoCategory(description),txn_type:amount>=0?'income':'expense'}}).filter(x=>x&&x.amount!==0)}
+
+function parseStatement(rows) {
+  if (!rows.length) return [];
+
+  const headers = rows[0].map(x => String(x || '').trim());
+
+  const di = findCol(headers, [
+    'transactiondate', 'date', 'valuedate'
+  ]);
+
+  const de = findCol(headers, [
+    'description', 'particulars', 'narration', 'details'
+  ]);
+
+  const ti = findCol(headers, [
+    'transactiontype', 'type'
+  ]);
+
+  const db = findCol(headers, [
+    'withdraw', 'withdrawal', 'debit', 'dr'
+  ]);
+
+  const cr = findCol(headers, [
+    'deposit', 'credit', 'cr'
+  ]);
+
+  const bi = findCol(headers, [
+    'balance', 'closingbalance', 'availablebalance'
+  ]);
+
+  if (di < 0 || de < 0 || (db < 0 && cr < 0)) {
+    throw Error(
+      'Required columns not found. Expected Transaction Date, Description, Withdraw and Deposit.'
+    );
+  }
+
+  function money(value) {
+    if (typeof value === 'number') return value;
+
+    const s = String(value ?? '')
+      .replace(/,/g, '')
+      .replace(/[₹रु\s]/g, '')
+      .trim();
+
+    if (!s || s === '-') return 0;
+
+    if (/^\(.*\)$/.test(s)) {
+      return -Math.abs(Number(s.slice(1, -1)) || 0);
+    }
+
+    return Number(s) || 0;
+  }
+
+  return rows.slice(1).map(r => {
+    const date = parseDate(r[di]);
+    const description = String(r[de] || '').trim();
+    const bankType = ti >= 0 ? String(r[ti] || '').trim() : '';
+
+    if (!date || !description) return null;
+
+    const withdraw = db >= 0 ? Math.abs(money(r[db])) : 0;
+    const deposit = cr >= 0 ? Math.abs(money(r[cr])) : 0;
+
+    // Ignore empty or zero-value statement rows.
+    if (withdraw === 0 && deposit === 0) return null;
+
+    // A row must not be counted as both income and expense.
+    if (withdraw > 0 && deposit > 0) {
+      throw Error(
+        'A transaction has both Withdraw and Deposit amounts. Please check this statement row: ' + description
+      );
+    }
+
+    const isIncome = deposit > 0;
+    const amount = isIncome ? deposit : -withdraw;
+    const txn_type = isIncome ? 'income' : 'expense';
+
+    return {
+      txn_date: date,
+      description,
+      amount,
+      txn_type,
+      category: autoCategory(description, bankType, txn_type)
+    };
+  }).filter(Boolean);
+}
 $('statementFile').addEventListener('change',async e=>{pendingRows=[];$('doImportBtn').disabled=true;$('importPreview').innerHTML='';let f=e.target.files[0];if(!f)return;try{let data=await f.arrayBuffer(),wb=XLSX.read(data,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});pendingRows=parseStatement(rows);pendingFileName=f.name;$('importPreview').innerHTML=`<div class="notice"><b>${pendingRows.length} transactions detected</b><br>Sample: ${esc(pendingRows.slice(0,3).map(x=>`${x.txn_date} · ${x.description} · ${npr(x.amount)}`).join(' | '))}<br>Check the account selection before importing. Categorisation is automatic and can be edited later.</div>`;$('doImportBtn').disabled=!pendingRows.length}catch(err){$('importPreview').innerHTML=`<div class="notice" style="background:#fff1f1;color:#a33">${esc(err.message)}</div>`}});
 async function doImport(){let account_id=$('importAccount').value;if(!account_id){toast('Choose an account first.');return}if(!pendingRows.length)return;$('doImportBtn').disabled=true;let rows=pendingRows.map(t=>({...t,user_id:user.id,account_id,source:pendingFileName,external_id:[account_id,t.txn_date,t.amount,t.description.toLowerCase()].join('|')}));let {data,error}=await sb.from('transactions').upsert(rows,{onConflict:'user_id,external_id',ignoreDuplicates:true}).select('id');if(error){toast('Import failed: '+error.message);$('doImportBtn').disabled=false;return}let count=data?.length??0;pendingRows=[];$('statementFile').value='';$('importPreview').innerHTML='';await loadData();toast(`${count} transactions imported. Existing duplicates were skipped.`)}
 function exportRows(){let scope=$('exportScope').value,aid=$('exportAccount').value,rows=transactions;if(scope==='month')rows=rows.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7));if(scope==='account'){if(!aid){toast('Choose an account for export.');return []}rows=rows.filter(t=>t.account_id===aid)}return rows.map(t=>({Date:t.txn_date,Description:t.description,Account:accounts.find(a=>a.id===t.account_id)?.name||'',Type:t.txn_type,Category:t.category,Amount_NPR:Number(t.amount),Source:t.source||''}))}
