@@ -407,6 +407,57 @@ async function doImport() {
     $('doImportBtn').disabled = false;
   }
 }
+
+$('statementFile').addEventListener('change', async e => {
+  pendingRows = [];
+  $('doImportBtn').disabled = true;
+  $('importPreview').innerHTML = '';
+
+  const f = e.target.files[0];
+  if (!f) return;
+
+  try {
+    const data = await f.arrayBuffer();
+    const wb = XLSX.read(data, {
+      type: 'array',
+      cellDates: true
+    });
+
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, {
+      header: 1,
+      defval: ''
+    });
+
+    pendingRows = parseStatement(rows);
+    pendingFileName = f.name;
+
+    $('importPreview').innerHTML = `
+      <div class="notice">
+        <b>${pendingRows.length} transactions detected</b>
+        <br>
+        Sample:
+        ${esc(pendingRows.slice(0, 3).map(x =>
+          `${x.txn_date} · ${x.description} · ${npr(x.amount)}`
+        ).join(' | '))}
+        <br>
+        Check the account selection before importing.
+        Categorisation is automatic and can be edited later.
+      </div>
+    `;
+
+    $('doImportBtn').disabled = !pendingRows.length;
+
+  } catch (err) {
+    console.error('Statement import error:', err);
+
+    $('importPreview').innerHTML = `
+      <div class="notice" style="background:#fff1f1;color:#a33">
+        ${esc(err.message)}
+      </div>
+    `;
+  }
+});
 function exportRows(){let scope=$('exportScope').value,aid=$('exportAccount').value,rows=transactions;if(scope==='month')rows=rows.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7));if(scope==='account'){if(!aid){toast('Choose an account for export.');return []}rows=rows.filter(t=>t.account_id===aid)}return rows.map(t=>({Date:t.txn_date,Description:t.description,Account:accounts.find(a=>a.id===t.account_id)?.name||'',Type:t.txn_type,Category:t.category,Amount_NPR:Number(t.amount),Source:t.source||''}))}
 function exportExcel(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Transactions');let sums=accounts.map(a=>({Account:a.name,Type:a.kind,Opening_Balance_NPR:Number(a.opening_balance),Current_Balance_NPR:accountBalance(a)}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sums),'Accounts');XLSX.writeFile(wb,`my-finance-${today()}.xlsx`)}
 function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let ws=XLSX.utils.json_to_sheet(rows),csv=XLSX.utils.sheet_to_csv(ws),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`my-finance-${today()}.csv`;a.click();URL.revokeObjectURL(url)}
