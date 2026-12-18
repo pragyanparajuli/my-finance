@@ -180,39 +180,59 @@ function findCol(headers, patterns) {
 }
 function parseDate(v){if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);if(typeof v==='number'&&window.XLSX){let d=XLSX.SSF.parse_date_code(v);if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}let s=String(v||'').trim();if(!s)return '';let d=new Date(s);if(!isNaN(d))return d.toISOString().slice(0,10);let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return ''}
 
+
+function mapBankCategory(bankType, txnType) {
+  const key = String(bankType || '').trim().toLowerCase();
+
+  const common = {
+    'investments': 'Investments',
+    'petty cash income': 'Petty Cash Income',
+    'petty cash expense': 'Petty Cash Expenses',
+    'entertainment': 'Entertainment',
+    'health and fitness': 'Health And Fitness',
+    'fuel allowances': 'Gas And Fuel',
+    'groceries': 'Groceries',
+    'gifts and donations': 'Gifts And Donations',
+    'bills and utilities': 'Bills And Utilities',
+    'travel': 'Travel',
+    'taxes': 'Taxes',
+    'auto and transport': 'Auto And Transport',
+    'insurance': 'Insurance',
+    'shopping': 'Shopping',
+    'food and dining': 'Food And Dining',
+    'education': 'Education',
+    'subscriptions': 'Subscriptions',
+    'our wedding': 'Our Wedding',
+    'plants': 'Plants',
+    'jewelry raw materials': 'Jewelry Raw Materials',
+    'bank interest': 'Bank Interest',
+    'business': 'Business',
+    'bonus': 'Bonus',
+    'payroll': 'Payroll',
+    'dividend': 'Dividend',
+    'others': 'Others'
+  };
+
+  if (key === 'loan') {
+    return txnType === 'income' ? 'Others' : 'Loans';
+  }
+
+  return common[key] || null;
+}
+
 function parseStatement(rows) {
   if (!rows.length) return [];
 
   const headers = rows[0].map(x => String(x || '').trim());
 
-  const di = findCol(headers, [
-    'transactiondate', 'date', 'valuedate'
-  ]);
-
-  const de = findCol(headers, [
-    'description', 'particulars', 'narration', 'details'
-  ]);
-
-  const ti = findCol(headers, [
-    'transactiontype', 'type'
-  ]);
-
-  const db = findCol(headers, [
-    'withdraw', 'withdrawal', 'debit', 'dr'
-  ]);
-
-  const cr = findCol(headers, [
-  'deposit', 'credit'
-]);
-
-  const bi = findCol(headers, [
-    'balance', 'closingbalance', 'availablebalance'
-  ]);
-
+  const di = findCol(headers, ['transactiondate', 'date', 'valuedate']);
+  const de = findCol(headers, ['description', 'particulars', 'narration', 'details']);
+  const ti = findCol(headers, ['transactiontype', 'type']);
+  const db = findCol(headers, ['withdraw', 'withdrawal', 'debit', 'dr']);
+  const cr = findCol(headers, ['deposit', 'credit']);
+  
   if (di < 0 || de < 0 || (db < 0 && cr < 0)) {
-    throw Error(
-      'Required columns not found. Expected Transaction Date, Description, Withdraw and Deposit.'
-    );
+    throw Error('Required columns not found.');
   }
 
   function money(value) {
@@ -242,31 +262,151 @@ function parseStatement(rows) {
     const withdraw = db >= 0 ? Math.abs(money(r[db])) : 0;
     const deposit = cr >= 0 ? Math.abs(money(r[cr])) : 0;
 
-    // Ignore empty or zero-value statement rows.
     if (withdraw === 0 && deposit === 0) return null;
 
-    // A row must not be counted as both income and expense.
     if (withdraw > 0 && deposit > 0) {
-      throw Error(
-        'A transaction has both Withdraw and Deposit amounts. Please check this statement row: ' + description
-      );
+      throw Error('Both Withdraw and Deposit contain amounts: ' + description);
     }
 
     const isIncome = deposit > 0;
     const amount = isIncome ? deposit : -withdraw;
     const txn_type = isIncome ? 'income' : 'expense';
 
+    // ATM cash withdrawals are transfers, not expenses.
+    if (
+      bankType.trim().toLowerCase() === 'moving' &&
+      withdraw > 0
+    ) {
+      return {
+        txn_date: date,
+        description,
+        amount: -withdraw,
+        txn_type: 'transfer',
+        category: 'Transfer',
+        isCashTransfer: true
+      };
+    }
+
+    const category =
+      mapBankCategory(bankType, txn_type) ||
+      autoCategory(description, bankType, txn_type);
+
     return {
       txn_date: date,
       description,
       amount,
       txn_type,
-      category: autoCategory(description, bankType, txn_type)
+      category
     };
   }).filter(Boolean);
 }
-$('statementFile').addEventListener('change',async e=>{pendingRows=[];$('doImportBtn').disabled=true;$('importPreview').innerHTML='';let f=e.target.files[0];if(!f)return;try{let data=await f.arrayBuffer(),wb=XLSX.read(data,{type:'array',cellDates:true}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});pendingRows=parseStatement(rows);pendingFileName=f.name;$('importPreview').innerHTML=`<div class="notice"><b>${pendingRows.length} transactions detected</b><br>Sample: ${esc(pendingRows.slice(0,3).map(x=>`${x.txn_date} · ${x.description} · ${npr(x.amount)}`).join(' | '))}<br>Check the account selection before importing. Categorisation is automatic and can be edited later.</div>`;$('doImportBtn').disabled=!pendingRows.length}catch(err){$('importPreview').innerHTML=`<div class="notice" style="background:#fff1f1;color:#a33">${esc(err.message)}</div>`}});
-async function doImport(){let account_id=$('importAccount').value;if(!account_id){toast('Choose an account first.');return}if(!pendingRows.length)return;$('doImportBtn').disabled=true;let rows=pendingRows.map(t=>({...t,user_id:user.id,account_id,source:pendingFileName,external_id:[account_id,t.txn_date,t.amount,t.description.toLowerCase()].join('|')}));let {data,error}=await sb.from('transactions').upsert(rows,{onConflict:'user_id,external_id',ignoreDuplicates:true}).select('id');if(error){toast('Import failed: '+error.message);$('doImportBtn').disabled=false;return}let count=data?.length??0;pendingRows=[];$('statementFile').value='';$('importPreview').innerHTML='';await loadData();toast(`${count} transactions imported. Existing duplicates were skipped.`)}
+
+async function doImport() {
+  const account_id = $('importAccount').value;
+
+  if (!account_id) {
+    toast('Choose an account first.');
+    return;
+  }
+
+  if (!pendingRows.length) return;
+
+  $('doImportBtn').disabled = true;
+
+  try {
+    // Find the existing Cash account.
+    const { data: cashAccount, error: cashError } = await sb
+      .from('accounts')
+      .select('id')
+      .eq('user_id', user.id)
+      .ilike('name', 'Cash')
+      .maybeSingle();
+
+    if (cashError) throw cashError;
+
+    const needsCash = pendingRows.some(t => t.isCashTransfer);
+
+    if (needsCash && !cashAccount) {
+      throw Error('Cash account not found. Please create an account named Cash.');
+    }
+
+    if (needsCash && cashAccount.id === account_id) {
+      throw Error('Please select your bank account, not the Cash account, for this statement.');
+    }
+
+    const rows = [];
+
+    for (const t of pendingRows) {
+      const baseId = [
+        account_id,
+        t.txn_date,
+        t.amount,
+        t.description.toLowerCase()
+      ].join('|');
+
+      if (t.isCashTransfer) {
+        // Bank account: money goes out.
+        rows.push({
+          user_id: user.id,
+          account_id,
+          txn_date: t.txn_date,
+          description: t.description,
+          amount: t.amount,
+          txn_type: 'transfer',
+          category: 'Transfer',
+          source: pendingFileName,
+          external_id: baseId
+        });
+
+        // Cash account: the same money comes in.
+        rows.push({
+          user_id: user.id,
+          account_id: cashAccount.id,
+          txn_date: t.txn_date,
+          description: t.description,
+          amount: Math.abs(t.amount),
+          txn_type: 'transfer',
+          category: 'Transfer',
+          source: pendingFileName,
+          external_id: baseId + '|cash-transfer'
+        });
+      } else {
+        const { isCashTransfer, ...transaction } = t;
+
+        rows.push({
+          ...transaction,
+          user_id: user.id,
+          account_id,
+          source: pendingFileName,
+          external_id: baseId
+        });
+      }
+    }
+
+    // Upsert updates previously imported transactions too.
+    const { data, error } = await sb
+      .from('transactions')
+      .upsert(rows, {
+        onConflict: 'user_id,external_id'
+      })
+      .select('id');
+
+    if (error) throw error;
+
+    const count = data?.length ?? 0;
+
+    pendingRows = [];
+    $('statementFile').value = '';
+    $('importPreview').innerHTML = '';
+
+    await loadData();
+
+    toast(`${count} transaction records imported or updated.`);
+  } catch (err) {
+    toast('Import failed: ' + err.message);
+    $('doImportBtn').disabled = false;
+  }
+}
 function exportRows(){let scope=$('exportScope').value,aid=$('exportAccount').value,rows=transactions;if(scope==='month')rows=rows.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7));if(scope==='account'){if(!aid){toast('Choose an account for export.');return []}rows=rows.filter(t=>t.account_id===aid)}return rows.map(t=>({Date:t.txn_date,Description:t.description,Account:accounts.find(a=>a.id===t.account_id)?.name||'',Type:t.txn_type,Category:t.category,Amount_NPR:Number(t.amount),Source:t.source||''}))}
 function exportExcel(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Transactions');let sums=accounts.map(a=>({Account:a.name,Type:a.kind,Opening_Balance_NPR:Number(a.opening_balance),Current_Balance_NPR:accountBalance(a)}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sums),'Accounts');XLSX.writeFile(wb,`my-finance-${today()}.xlsx`)}
 function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let ws=XLSX.utils.json_to_sheet(rows),csv=XLSX.utils.sheet_to_csv(ws),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`my-finance-${today()}.csv`;a.click();URL.revokeObjectURL(url)}
