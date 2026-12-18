@@ -150,7 +150,17 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function monthTx(){return transactions.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7))}
 function accountBalance(a){return Number(a.opening_balance||0)+transactions.filter(t=>t.account_id===a.id).reduce((s,t)=>s+Number(t.amount||0),0)}
 function render(){let m=monthTx(),inc=m.filter(t=>t.amount>0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),exp=-m.filter(t=>t.amount<0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),net=inc-exp,total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);$('monthNet').textContent=npr(net);$('monthNet').style.color=net>=0?'var(--green)':'var(--red)';$('txnCount').textContent=transactions.length;$('accountCount').textContent=accounts.length;
-let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');fillSelect('fCategory',CATEGORIES.map(c=>({value:c,label:c})));fillSelect('rCategory',CATEGORIES.map(c=>({value:c,label:c})));
+let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');const selectedType = $('fType').value;
+const availableCategories = selectedType === 'income'
+  ? INCOME_CATEGORIES
+  : selectedType === 'transfer'
+    ? ['Transfer']
+    : EXPENSE_CATEGORIES;
+
+fillSelect(
+  'fCategory',
+  availableCategories.map(c => ({value:c,label:c}))
+);fillSelect('rCategory',CATEGORIES.map(c=>({value:c,label:c})));
 $('overviewAccounts').innerHTML=accounts.length?accounts.map(a=>`<div class="account"><div class="a-name">${esc(a.kind)} · ${esc(a.name)}</div><strong>${npr(accountBalance(a))}</strong><small>Available balance</small></div>`).join(''):'<div class="empty">Add your first account to get started.</div>';
 $('accountsList').innerHTML=accounts.length?accounts.map(a=>`<div class="account"><div class="a-name">${esc(a.kind)}</div><strong>${esc(a.name)}</strong><div style="font-size:19px;font-weight:750;margin:8px 0">${npr(accountBalance(a))}</div><small>Opening: ${npr(a.opening_balance)}</small><div style="margin-top:9px"><button class="small-btn" onclick="deleteAccount('${a.id}')">Delete</button></div></div>`).join(''):'<div class="empty">No accounts yet.</div>';
 let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date))).slice(0,6);$('recentTable').innerHTML=tableHtml(recent);filterTransactions();renderRules();$('categoryList').innerHTML=CATEGORIES.map(c=>`<div class="account"><div class="a-name">Category</div><strong style="font-size:14px">${esc(c)}</strong></div>`).join('');}
