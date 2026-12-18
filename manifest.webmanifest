@@ -1,0 +1,10 @@
+{
+  "name": "My Finance",
+  "short_name": "My Finance",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3f5f9",
+  "theme_color": "#101827",
+  "description": "Private personal finance tracker with statement import and Excel export.",
+  "icons": [{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
