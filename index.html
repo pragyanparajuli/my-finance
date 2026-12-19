@@ -232,7 +232,6 @@ body:has(#rules.active) .hero {
 <div id="appView" class="app hidden">
  <header class="top"><div class="brand"><div class="logo">M</div><div><h1>My Finance</h1><small>Personal money dashboard</small></div></div><div class="top-actions"><span class="pill" id="syncStatus">● Connected</span><button class="btn secondary" id="signOutBtn">Sign out</button></div></header>
  <section class="hero"><div><div class="eyebrow">Total account balance</div><div class="balance" id="totalBalance">रु 0.00</div><div class="hero-note">Across all your accounts · NPR</div></div><div class="hero-stats"><div><span class="eyebrow">Income this month</span><strong class="positive" id="monthIncome">रु 0</strong></div><div><span class="eyebrow">Expenses this month</span><strong class="negative" id="monthExpense">रु 0</strong></div></div></section>
- <section class="stats"><div class="stat"><label>Transactions</label><strong id="txnCount">0</strong></div><div class="stat"><label>Accounts & wallets</label><strong id="accountCount">0</strong></div><div class="stat"><label>Net this month</label><strong id="monthNet">रु 0</strong></div></section>
  <nav class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="pending">Pending <span id="pendingCount" class="pending-count">0</span></button><button class="tab" data-tab="accounts">Accounts</button><button class="tab" data-tab="import">Import / Export</button><button class="tab" data-tab="rules">Categories & rules</button></nav>
  <nav class="mobile-nav" aria-label="Main navigation">
   <button class="tab active" data-tab="overview"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10.5 8.5-7 8.5 7v9a1 1 0 0 1-1 1h-5.2v-6.2H9.7v6.2H4.5a1 1 0 0 1-1-1z"/></svg></span><span>Home</span></button>
@@ -245,7 +244,7 @@ body:has(#rules.active) .hero {
  <section id="overview" class="section active">
   <div class="analytics-head"><div><div class="eyebrow">Your financial overview</div><h2>Money insights</h2><p>Track trends, understand spending and see where your money goes.</p></div><select id="insightPeriod" class="analytics-period">   <option value="3">Last 3 months</option>   <option value="6" selected>Last 6 months</option>   <option value="12">Last 12 months</option>   <option value="all">All time</option> </select></div>
   <div class="chart-grid">
-   <article class="panel chart-panel chart-wide"><div class="chart-heading"><div><h3>Income, expenses & cash flow</h3><p>Monthly movement, excluding transfers between your accounts.</p></div><span class="chart-mark">6M</span></div><div class="chart-canvas chart-canvas-wide"><canvas id="cashflowChart" aria-label="Monthly income, expenses and net cash flow chart"></canvas></div></article>
+   <article class="panel chart-panel chart-wide"><div class="chart-heading"><div><h3>Income, expenses & cash flow</h3><p>Monthly movement, excluding transfers between your accounts.</p></div><span class="chart-mark" id="cashflowPeriodLabel">6M</span></div><div class="chart-canvas chart-canvas-wide"><canvas id="cashflowChart" aria-label="Monthly income, expenses and net cash flow chart"></canvas></div></article>
    <article class="panel chart-panel"><div class="chart-heading"><div><h3>Where you spend</h3><p>Expense categories · this month</p></div><span class="chart-mark">EXP</span></div><div class="chart-canvas"><canvas id="expenseCategoryChart" aria-label="Expense by category chart"></canvas></div><div id="expenseLegend" class="chart-legend"></div></article>
    <article class="panel chart-panel"><div class="chart-heading"><div><h3>Where income comes from</h3><p>Income categories · this month</p></div><span class="chart-mark">INC</span></div><div class="chart-canvas"><canvas id="incomeCategoryChart" aria-label="Income by category chart"></canvas></div><div id="incomeLegend" class="chart-legend"></div></article>
   </div>
@@ -379,7 +378,7 @@ function fillSelect(id,items,first){let el=$(id);if(!el)return;let old=el.value;
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function monthTx(){return transactions.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7))}
 function accountBalance(a){return Number(a.opening_balance||0)+transactions.filter(t=>t.account_id===a.id).reduce((s,t)=>s+Number(t.amount||0),0)}
-function render(){let m=monthTx(),inc=m.filter(t=>t.amount>0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),exp=-m.filter(t=>t.amount<0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),net=inc-exp,total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);$('monthNet').textContent=npr(net);$('monthNet').style.color=net>=0?'var(--green)':'var(--red)';$('txnCount').textContent=transactions.length;$('accountCount').textContent=accounts.length;
+function render(){let m=monthTx(),inc=m.filter(t=>t.amount>0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),exp=-m.filter(t=>t.amount<0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),net=inc-exp,total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);
 let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('txnCategoryFilter',CATEGORIES.map(c=>({value:c,label:c})),'<option value="">All categories</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');const selectedType = $('fType').value;
 const availableCategories = selectedType === 'income'
   ? INCOME_CATEGORIES
@@ -415,9 +414,130 @@ function monthBuckets(){
   return out;
 }
 function renderLegend(id,items,colors){const el=$(id);if(!el)return;if(!items.length){el.innerHTML='<div class="muted" style="font-size:11px;grid-column:1/-1">No activity recorded this month.</div>';return}el.innerHTML=items.slice(0,8).map((x,i)=>`<div class="legend-row"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span><span class="legend-name" title="${esc(x.name)}">${esc(x.name)}</span><span class="legend-value">${npr(x.value)}</span></div>`).join('');}
-function renderFinanceCharts(){if(!window.Chart)return;const palette=chartPalette();const make=(id,config)=>{if(financeCharts[id])financeCharts[id].destroy();const canvas=$(id);if(canvas)financeCharts[id]=new Chart(canvas,config)};const buckets=monthBuckets();const monthly=buckets.map(b=>{const rows=transactions.filter(t=>String(t.txn_date).slice(0,7)===b.key&&t.txn_type!=='transfer');const income=rows.filter(t=>Number(t.amount)>0).reduce((s,t)=>s+Number(t.amount),0);const expense=-rows.filter(t=>Number(t.amount)<0).reduce((s,t)=>s+Number(t.amount),0);return {income,expense,net:income-expense}});const commonOptions={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,boxHeight:7,padding:18,color:'#718096',font:{size:10}}},tooltip:{backgroundColor:'#17243d',padding:11,cornerRadius:10,callbacks:{label:c=>`${c.dataset.label}: ${npr(c.parsed.y)}`}}},scales:{x:{grid:{display:false},ticks:{color:'#8792a5',font:{size:10}}},y:{beginAtZero:true,grid:{color:'#eef1f6'},ticks:{color:'#8792a5',font:{size:10},callback:v=>new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(v)}}}};
-make('cashflowChart',{type:'bar',data:{labels:buckets.map(b=>b.label),datasets:[{type:'bar',label:'Income',data:monthly.map(x=>x.income),backgroundColor:'#24a77c',borderRadius:6,borderSkipped:false,maxBarThickness:24},{type:'bar',label:'Expenses',data:monthly.map(x=>x.expense),backgroundColor:'#e47785',borderRadius:6,borderSkipped:false,maxBarThickness:24},{type:'line',label:'Net cash flow',data:monthly.map(x=>x.net),borderColor:'#6178ff',backgroundColor:'#6178ff',borderWidth:2.5,tension:.35,pointRadius:3,pointHoverRadius:5,fill:false}]},options:commonOptions});
-const selectedKeys=new Set(buckets.map(b=>b.key)); const thisMonth=transactions.filter(t=>selectedKeys.has(String(t.txn_date||'').slice(0,7))&&t.txn_type!=='transfer');const group=(rows,positive)=>{const map={};rows.forEach(t=>{const v=Number(t.amount);if((positive&&v>0)||(!positive&&v<0)){const k=t.category||'Others';map[k]=(map[k]||0)+Math.abs(v)}});return Object.entries(map).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value)};const expenses=group(thisMonth,false),incomes=group(thisMonth,true);const doughnut=(id,items)=>{const cv=$(id);if(!cv)return;const parent=cv.parentElement;let empty=parent.querySelector('.chart-empty');if(!items.length){if(financeCharts[id]){financeCharts[id].destroy();delete financeCharts[id]}cv.style.display='none';if(!empty){empty=document.createElement('div');empty.className='chart-empty';parent.appendChild(empty)}empty.textContent='No transactions in this category yet.';return}if(empty)empty.remove();cv.style.display='block';make(id,{type:'doughnut',data:{labels:items.map(x=>x.name),datasets:[{data:items.map(x=>x.value),backgroundColor:palette,borderColor:'#fff',borderWidth:3,hoverOffset:5}]},options:{responsive:true,maintainAspectRatio:false,cutout:'69%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#17243d',padding:11,cornerRadius:10,callbacks:{label:c=>`${c.label}: ${npr(c.parsed)}`}}}}})};doughnut('expenseCategoryChart',expenses);doughnut('incomeCategoryChart',incomes);renderLegend('expenseLegend',expenses,palette);renderLegend('incomeLegend',incomes,palette);}
+function renderFinanceCharts(){
+  if(!window.Chart)return;
+
+  const palette=chartPalette();
+  const buckets=monthBuckets();
+  const periodLabel=$('cashflowPeriodLabel');
+if(periodLabel){
+  const value=$('insightPeriod')?.value||'6';
+  periodLabel.textContent=value==='all'?'ALL':`${value}M`;
+}
+  const selectedKeys=new Set(buckets.map(b=>b.key));
+  const monthlyMap=new Map(buckets.map(b=>[b.key,{income:0,expense:0,net:0}]));
+  const categoryMap={income:{},expense:{}};
+
+  transactions.forEach(t=>{
+    if(t.txn_type==='transfer')return;
+
+    const key=String(t.txn_date||'').slice(0,7);
+    if(!selectedKeys.has(key))return;
+
+    const amount=Number(t.amount)||0;
+    const month=monthlyMap.get(key);
+
+    if(amount>0){
+      month.income+=amount;
+      month.net+=amount;
+      const cat=t.category||'Others';
+      categoryMap.income[cat]=(categoryMap.income[cat]||0)+amount;
+    }else if(amount<0){
+      month.expense+=Math.abs(amount);
+      month.net+=amount;
+      const cat=t.category||'Others';
+      categoryMap.expense[cat]=(categoryMap.expense[cat]||0)+Math.abs(amount);
+    }
+  });
+
+  const monthly=buckets.map(b=>monthlyMap.get(b.key));
+  const expenses=Object.entries(categoryMap.expense).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value);
+  const incomes=Object.entries(categoryMap.income).map(([name,value])=>({name,value})).sort((a,b)=>b.value-a.value);
+
+  const make=(id,config)=>{
+    const canvas=$(id);
+    if(!canvas)return;
+    if(financeCharts[id]){
+      financeCharts[id].destroy();
+      delete financeCharts[id];
+    }
+    financeCharts[id]=new Chart(canvas,config);
+  };
+
+  const commonOptions={
+    responsive:true,
+    maintainAspectRatio:false,
+    interaction:{mode:'index',intersect:false},
+    plugins:{
+      legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,boxHeight:7,padding:18,color:'#718096',font:{size:10}}},
+      tooltip:{backgroundColor:'#17243d',padding:11,cornerRadius:10,callbacks:{label:c=>`${c.dataset.label}: ${npr(c.parsed.y)}`}}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{color:'#8792a5',font:{size:10}}},
+      y:{beginAtZero:true,grid:{color:'#eef1f6'},ticks:{color:'#8792a5',font:{size:10},callback:v=>new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(v)}}
+    }
+  };
+
+  make('cashflowChart',{
+    type:'bar',
+    data:{
+      labels:buckets.map(b=>b.label),
+      datasets:[
+        {type:'bar',label:'Income',data:monthly.map(x=>x.income),backgroundColor:'#24a77c',borderRadius:6,borderSkipped:false,maxBarThickness:24},
+        {type:'bar',label:'Expenses',data:monthly.map(x=>x.expense),backgroundColor:'#e47785',borderRadius:6,borderSkipped:false,maxBarThickness:24},
+        {type:'line',label:'Net cash flow',data:monthly.map(x=>x.net),borderColor:'#6178ff',backgroundColor:'#6178ff',borderWidth:2.5,tension:.35,pointRadius:3,pointHoverRadius:5,fill:false}
+      ]
+    },
+    options:commonOptions
+  });
+
+  const doughnut=(id,items)=>{
+    const cv=$(id);
+    if(!cv)return;
+    const parent=cv.parentElement;
+    let empty=parent.querySelector('.chart-empty');
+
+    if(!items.length){
+      if(financeCharts[id]){
+        financeCharts[id].destroy();
+        delete financeCharts[id];
+      }
+      cv.style.display='none';
+      if(!empty){
+        empty=document.createElement('div');
+        empty.className='chart-empty';
+        parent.appendChild(empty);
+      }
+      empty.textContent='No transactions in this category yet.';
+      return;
+    }
+
+    if(empty)empty.remove();
+    cv.style.display='block';
+
+    make(id,{
+      type:'doughnut',
+      data:{
+        labels:items.map(x=>x.name),
+        datasets:[{data:items.map(x=>x.value),backgroundColor:palette,borderColor:'#fff',borderWidth:3,hoverOffset:5}]
+      },
+      options:{
+        responsive:true,
+        maintainAspectRatio:false,
+        cutout:'69%',
+        plugins:{
+          legend:{display:false},
+          tooltip:{backgroundColor:'#17243d',padding:11,cornerRadius:10,callbacks:{label:c=>`${c.label}: ${npr(c.parsed)}`}}
+        }
+      }
+    });
+  };
+
+  doughnut('expenseCategoryChart',expenses);
+  doughnut('incomeCategoryChart',incomes);
+  renderLegend('expenseLegend',expenses,palette);
+  renderLegend('incomeLegend',incomes,palette);
+}
 function tableHtml(rows){if(!rows.length)return '<div class="empty">No transactions yet. Add one or import a statement.</div>';return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="amount">Amount</th><th></th></tr></thead><tbody>${rows.map(t=>{let a=accounts.find(a=>a.id===t.account_id);return `<tr><td>${esc(t.txn_date)}</td><td>${esc(t.description)}</td><td>${esc(a?.name||'—')}</td><td><span class="tag">${esc(t.category||'Other')}</span></td><td class="amount" style="color:${t.amount>=0?'var(--green)':'var(--red)'}">${t.amount>0?'+':''}${npr(t.amount)}</td><td class="txn-action-cell"><details class="txn-menu"><summary aria-label="Transaction options">•••</summary><div class="txn-menu-items"><button onclick="editTransaction('${t.id}')">Edit</button><button class="delete-option" onclick="deleteTransaction('${t.id}')">Delete</button></div></details></td></tr>`}).join('')}</tbody></table></div>`}
 function editTransaction(id){document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false);const t=transactions.find(x=>x.id===id);if(!t)return;if(t.txn_type==='transfer'){toast('Transfers cannot be edited here because both account entries must stay matched.');return}if(!accounts.some(a=>a.id===t.account_id)){toast('The transaction account is unavailable.');return}$('fType').querySelector('option[value="transfer"]').disabled=true;$('fDate').value=t.txn_date;$('fDesc').value=t.description;$('fAmount').value=Math.abs(Number(t.amount));$('fType').value=t.txn_type;$('fAccount').value=t.account_id;$('transferTargetWrap').classList.add('hidden');const cats=t.txn_type==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('fCategory',cats.map(c=>({value:c,label:c})));$('fCategory').value=t.category||'Others';$('txnModal').dataset.editId=id;$('txnModal').querySelector('h2').textContent='Edit transaction';$('saveTxnBtn').textContent='Save changes';showModal('txnModal')}
 async function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;let ids=[id];if(t.txn_type==='transfer'){const opposite=transactions.filter(x=>x.id!==id&&x.txn_type==='transfer'&&x.txn_date===t.txn_date&&x.account_id!==t.account_id&&Math.abs(Number(x.amount))===Math.abs(Number(t.amount))&&Number(x.amount)===-Number(t.amount));const matches=opposite.filter(x=>{if(t.external_id&&x.external_id)return t.external_id.replace('|cash-transfer','')===x.external_id.replace('|cash-transfer','');const ta=accounts.find(a=>a.id===t.account_id),xa=accounts.find(a=>a.id===x.account_id);return t.description===x.description||(t.description.startsWith('Transfer to '+(xa?.name||'')+': ')&&x.description.startsWith('Transfer from '+(ta?.name||'')+': '))});if(matches.length!==1){toast('Could not safely identify the matching transfer entry. No rows were deleted.');return}ids.push(matches[0].id)}if(!confirm(t.txn_type==='transfer'?'Delete this transfer from both accounts?':'Delete this transaction permanently?'))return;const {error}=await sb.from('transactions').delete().eq('user_id',user.id).in('id',ids);if(error){toast('Could not delete: '+error.message);return}await loadData();toast(t.txn_type==='transfer'?'Transfer deleted from both accounts.':'Transaction deleted.')}
@@ -1012,7 +1132,7 @@ function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>
     'fCategory',
     categories.map(c => ({value:c,label:c}))
   );
-};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{if($(id))$(id).value=''});$('insightPeriod').onchange=()=>renderFinanceCharts();$('txnDatePreset').value='thisMonth';filterTransactions()};$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
+};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{   ['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{     if($(id))$(id).value='';   });   $('txnDatePreset').value='thisMonth';   filterTransactions(); };  $('insightPeriod').onchange=()=>{   const value=$('insightPeriod').value;   $('cashflowPeriodLabel').textContent=value==='all'?'ALL':`${value}M`;   renderFinanceCharts(); };$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
 async function boot(){wire();if(!configured()){$('authView').classList.remove('hidden');$('authTitle').textContent='Set up your free app';$('authButton').textContent='Setup instructions';$('authButton').onclick=()=>toast('Open README.md and follow the Supabase setup steps, then add your project URL and anon key in index.html.');return}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let {data:{session}}=await sb.auth.getSession();if(session){user=session.user;await enterApp()}sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session){user=session.user;await enterApp()}})}
 boot();
 </script></body></html>
