@@ -397,7 +397,23 @@ $('overviewAccounts').innerHTML=accounts.length?accounts.map(accountCard).join('
 $('accountsList').innerHTML=accounts.length?accounts.map(a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${npr(accountBalance(a))}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><span><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button><button class="small-btn" onclick="deleteAccount('${a.id}')">Delete</button></span></div></div>`).join(''):'<div class="empty">No accounts yet.</div>';
 let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date))).slice(0,6);$('recentTable').innerHTML=tableHtml(recent);filterTransactions();renderRules();$('categoryList').innerHTML=CATEGORIES.map(c=>`<div class="account"><div class="a-name">Category</div><strong style="font-size:14px">${esc(c)}</strong></div>`).join('');renderFinanceCharts();}
 function chartPalette(){return ['#6178ff','#19a77a','#f2a65a','#9b7cf6','#e46d87','#43a6c5','#8b9aaf','#d2b04c','#5d8d73','#bd7cce','#7b87a8'];}
-function monthBuckets(){   const out=[];   const now=new Date();   const selected=$('insightPeriod')?.value||'6';   const count=selected==='all'     ? Math.max(1,(now.getFullYear()-2021)*12+now.getMonth()+1)     : Number(selected);   for(let i=count-1;i>=0;i--){     const d=new Date(now.getFullYear(),now.getMonth()-i,1);     out.push({       key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,       label:d.toLocaleDateString('en',{month:'short',year:count>12?'2-digit':undefined})     });   }   return out; }{const out=[];const now=new Date();for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);out.push({key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,label:d.toLocaleDateString('en',{month:'short'})})}return out;}
+function monthBuckets(){
+  const out=[];
+  const now=new Date();
+  const selected=$('insightPeriod')?.value||'6';
+  const count=selected==='all'
+    ? Math.max(1,(now.getFullYear()-2021)*12+now.getMonth()+1)
+    : Number(selected);
+
+  for(let i=count-1;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    out.push({
+      key:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,
+      label:d.toLocaleDateString('en',{month:'short',year:count>12?'2-digit':undefined})
+    });
+  }
+  return out;
+}
 function renderLegend(id,items,colors){const el=$(id);if(!el)return;if(!items.length){el.innerHTML='<div class="muted" style="font-size:11px;grid-column:1/-1">No activity recorded this month.</div>';return}el.innerHTML=items.slice(0,8).map((x,i)=>`<div class="legend-row"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span><span class="legend-name" title="${esc(x.name)}">${esc(x.name)}</span><span class="legend-value">${npr(x.value)}</span></div>`).join('');}
 function renderFinanceCharts(){if(!window.Chart)return;const palette=chartPalette();const make=(id,config)=>{if(financeCharts[id])financeCharts[id].destroy();const canvas=$(id);if(canvas)financeCharts[id]=new Chart(canvas,config)};const buckets=monthBuckets();const monthly=buckets.map(b=>{const rows=transactions.filter(t=>String(t.txn_date).slice(0,7)===b.key&&t.txn_type!=='transfer');const income=rows.filter(t=>Number(t.amount)>0).reduce((s,t)=>s+Number(t.amount),0);const expense=-rows.filter(t=>Number(t.amount)<0).reduce((s,t)=>s+Number(t.amount),0);return {income,expense,net:income-expense}});const commonOptions={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:7,boxHeight:7,padding:18,color:'#718096',font:{size:10}}},tooltip:{backgroundColor:'#17243d',padding:11,cornerRadius:10,callbacks:{label:c=>`${c.dataset.label}: ${npr(c.parsed.y)}`}}},scales:{x:{grid:{display:false},ticks:{color:'#8792a5',font:{size:10}}},y:{beginAtZero:true,grid:{color:'#eef1f6'},ticks:{color:'#8792a5',font:{size:10},callback:v=>new Intl.NumberFormat('en-IN',{notation:'compact',maximumFractionDigits:1}).format(v)}}}};
 make('cashflowChart',{type:'bar',data:{labels:buckets.map(b=>b.label),datasets:[{type:'bar',label:'Income',data:monthly.map(x=>x.income),backgroundColor:'#24a77c',borderRadius:6,borderSkipped:false,maxBarThickness:24},{type:'bar',label:'Expenses',data:monthly.map(x=>x.expense),backgroundColor:'#e47785',borderRadius:6,borderSkipped:false,maxBarThickness:24},{type:'line',label:'Net cash flow',data:monthly.map(x=>x.net),borderColor:'#6178ff',backgroundColor:'#6178ff',borderWidth:2.5,tension:.35,pointRadius:3,pointHoverRadius:5,fill:false}]},options:commonOptions});
