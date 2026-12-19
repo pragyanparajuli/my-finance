@@ -89,6 +89,48 @@ td:nth-child(2) {
 
 .pending-list{display:grid;gap:12px}.pending-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 4px 18px rgba(20,31,55,.025)}.pending-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.pending-description{font-weight:700;line-height:1.4;overflow-wrap:anywhere}.pending-meta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}.pending-amount{font-weight:750;white-space:nowrap}.pending-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.pending-actions .btn{padding:9px 12px;font-size:12px}.pending-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:#fff0d8;color:#8a5700;font-size:11px;margin-left:4px}
 @media(max-width:760px){.pending-card{padding:13px}.pending-top{gap:8px}.pending-amount{font-size:14px}.pending-actions .btn{flex:1;min-width:75px}}
+
+
+/* My Finance mobile app refresh */
+@media(max-width:760px){
+  body{background:#f5f6fa;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+  .app{padding:14px 13px calc(94px + env(safe-area-inset-bottom))}
+  .top{margin-bottom:14px;align-items:center}
+  .brand{gap:9px}.logo{width:38px;height:38px;border-radius:12px;font-size:19px}
+  .brand h1{font-size:18px}.brand small{font-size:11px}
+  .top-actions{gap:5px}.top-actions .pill{display:inline-flex;font-size:10px;padding:6px 8px}
+  #signOutBtn{font-size:11px;padding:8px 9px;border-radius:10px}
+  .hero{border-radius:21px;padding:20px 18px}
+  .balance{font-size:32px;margin:7px 0}
+  .hero-stats{margin-top:18px;gap:8px}
+  .hero-stats div{min-width:0;flex:1}
+  .hero-stats strong{font-size:16px}
+  .eyebrow{font-size:10px}
+  .stats{gap:8px;margin:12px 0}
+  .stat{padding:11px 9px;border-radius:14px}
+  .stat label{font-size:10px}.stat strong{font-size:15px;overflow-wrap:anywhere}
+  .panel{padding:14px;border-radius:17px}
+  .panel h2{font-size:15px}
+  .layout{gap:12px}
+  .tabs{display:none!important}
+  .mobile-nav{position:fixed;z-index:9;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid #e8ebf1;box-shadow:0 -8px 24px rgba(20,31,55,.08);backdrop-filter:blur(18px)}
+  .mobile-nav .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:11px;background:transparent;color:#788398;padding:5px 1px;font-size:10px;line-height:1.1;white-space:nowrap}
+  .mobile-nav .tab .nav-icon{font-size:19px;line-height:1.2}
+  .mobile-nav .tab.active{background:#edf0ff;color:#4658d9}
+  .mobile-nav .pending-count{min-width:16px;height:16px;font-size:9px;margin-left:2px}
+  .mobile-add{position:fixed;z-index:8;right:17px;bottom:calc(88px + env(safe-area-inset-bottom));width:54px;height:54px;border:0;border-radius:18px;background:#526cf5;color:white;font-size:29px;line-height:1;box-shadow:0 8px 22px rgba(82,108,245,.35)}
+  .mobile-add:active{transform:scale(.96)}
+  .table-wrap{overflow-x:hidden}
+  .pending-list{gap:9px}
+  .field input,.field select{font-size:16px;min-height:44px}
+  .btn{min-height:42px}
+  .modal-back{align-items:flex-end;padding:0}
+  .modal{width:100%;max-height:88vh;border-radius:22px 22px 0 0;padding:21px 17px calc(18px + env(safe-area-inset-bottom))}
+  .modal-foot .btn{flex:1}
+  .footer{font-size:10px}
+}
+@media(min-width:761px){.mobile-nav,.mobile-add{display:none!important}}
+
 </style></head>
 <body>
 <div id="authView" class="auth">
@@ -105,11 +147,13 @@ td:nth-child(2) {
  <section class="hero"><div><div class="eyebrow">Total account balance</div><div class="balance" id="totalBalance">रु 0.00</div><div class="hero-note">Across all your accounts · NPR</div></div><div class="hero-stats"><div><span class="eyebrow">Income this month</span><strong class="positive" id="monthIncome">रु 0</strong></div><div><span class="eyebrow">Expenses this month</span><strong class="negative" id="monthExpense">रु 0</strong></div></div></section>
  <section class="stats"><div class="stat"><label>Transactions</label><strong id="txnCount">0</strong></div><div class="stat"><label>Accounts & wallets</label><strong id="accountCount">0</strong></div><div class="stat"><label>Net this month</label><strong id="monthNet">रु 0</strong></div></section>
  <nav class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="pending">Pending <span id="pendingCount" class="pending-count">0</span></button><button class="tab" data-tab="accounts">Accounts</button><button class="tab" data-tab="import">Import / Export</button><button class="tab" data-tab="rules">Categories & rules</button></nav>
+ <nav class="mobile-nav" aria-label="Main navigation"><button class="tab active" data-tab="overview"><span class="nav-icon">⌂</span><span>Home</span></button><button class="tab" data-tab="transactions"><span class="nav-icon">↕</span><span>Activity</span></button><button class="tab" data-tab="pending"><span class="nav-icon">◷</span><span>Pending <span id="mobilePendingCount" class="pending-count">0</span></span></button><button class="tab" data-tab="accounts"><span class="nav-icon">▣</span><span>Accounts</span></button><button class="tab" data-tab="import"><span class="nav-icon">•••</span><span>More</span></button></nav>
+ <button class="mobile-add" id="mobileAddTxnBtn" aria-label="Add transaction" title="Add transaction">+</button>
  <section id="overview" class="section active"><div class="layout"><div class="panel"><div class="panel-head"><h2>Recent transactions</h2><button class="small-btn" data-goto="transactions">See all</button></div><div id="recentTable"></div></div><div class="panel"><div class="panel-head"><h2>Your accounts</h2><button class="small-btn" data-goto="accounts">Manage</button></div><div class="accounts" id="overviewAccounts"></div><div class="notice">Transfers between your own accounts should be recorded as transfers, not expenses, so your spending reports stay accurate.</div></div></div></section>
  <section id="transactions" class="section"><div class="panel"><div class="panel-head"><h2>All transactions</h2><div class="actions"><button class="btn blue" id="addTxnBtn">+ Add transaction</button><button class="btn secondary" id="exportQuick">Export Excel</button></div></div><div class="form-grid"><div class="field"><label>Search</label><input id="txnSearch" placeholder="Search description or category"></div><div class="field"><label>Account</label><select id="txnAccountFilter"><option value="">All accounts</option></select></div></div><div id="allTable" class="table-wrap"></div></div></section>
  <section id="pending" class="section"><div class="panel"><div class="panel-head"><div><h2>Pending bank transactions</h2><div class="muted" style="font-size:12px">Bank SMS transactions wait here until you approve them.</div></div><button class="btn secondary" id="refreshPendingBtn">Refresh</button></div><div id="pendingList" class="pending-list"><div class="empty">Loading pending transactions…</div></div></div></section>
  <section id="accounts" class="section"><div class="panel"><div class="panel-head"><h2>Accounts & wallets</h2><button class="btn blue" id="addAccountBtn">+ Add account</button></div><div id="accountsList" class="accounts"></div><div class="notice">Opening balance is the balance before the first transaction you enter. For accurate balances, import statements from a clear starting date and avoid double-counting opening balances.</div></div></section>
- <section id="import" class="section"><div class="layout"><div class="panel"><h2>Import bank or wallet statements</h2><p class="muted" style="font-size:13px;line-height:1.5">Upload .xlsx, .xls or .csv. The importer tries to recognise common date, description, debit, credit and amount columns. Review the detected mapping before importing.</p><div class="field"><label>Choose account</label><select id="importAccount"></select></div><div class="field"><label>Statement file</label><input type="file" id="statementFile" accept=".xlsx,.xls,.csv"></div><div id="importPreview"></div><button class="btn blue" id="doImportBtn" disabled>Import transactions</button></div><div class="panel"><h2>Export your data</h2><p class="muted" style="font-size:13px;line-height:1.5">Download your transaction history for your own records or to move to another app.</p><div class="field"><label>Export scope</label><select id="exportScope"><option value="all">All transactions</option><option value="month">This month</option><option value="account">Selected account</option></select></div><div class="field"><label>Account (if selected)</label><select id="exportAccount"></select></div><div class="actions"><button class="btn blue" id="exportExcelBtn">Export Excel (.xlsx)</button><button class="btn secondary" id="exportCsvBtn">Export CSV</button></div><div class="notice">We recommend exporting a backup regularly. Export files contain sensitive financial information; store them safely.</div></div></div></section>
+ <section id="import" class="section"><div class="layout"><div class="panel"><h2>Import bank or wallet statements</h2><p class="muted" style="font-size:13px;line-height:1.5">Upload .xlsx, .xls or .csv. The importer tries to recognise common date, description, debit, credit and amount columns. Review the detected mapping before importing.</p><div class="field"><label>Choose account</label><select id="importAccount"></select></div><div class="field"><label>Statement file</label><input type="file" id="statementFile" accept=".xlsx,.xls,.csv"></div><div id="importPreview"></div><button class="btn blue" id="doImportBtn" disabled>Import transactions</button></div><div class="panel"><h2>Export your data</h2><p class="muted" style="font-size:13px;line-height:1.5">Download your transaction history for your own records or to move to another app.</p><div class="field"><label>Export scope</label><select id="exportScope"><option value="all">All transactions</option><option value="month">This month</option><option value="account">Selected account</option></select></div><div class="field"><label>Account (if selected)</label><select id="exportAccount"></select></div><div class="actions"><button class="btn blue" id="exportExcelBtn">Export Excel (.xlsx)</button><button class="btn secondary" id="exportCsvBtn">Export CSV</button></div><div class="notice">We recommend exporting a backup regularly. Export files contain sensitive financial information; store them safely.</div><button class="btn secondary" data-goto="rules" style="width:100%;margin-top:10px">Manage categories & rules</button></div></div></section>
  <section id="rules" class="section"><div class="layout"><div class="panel"><div class="panel-head"><h2>Automatic categorisation rules</h2><button class="btn blue" id="addRuleBtn">+ Add rule</button></div><p class="muted" style="font-size:13px">If a transaction description contains a keyword, the app assigns the selected category. Rules run during import and when you add transactions.</p><div id="rulesList"></div></div><div class="panel"><h2>Built-in categories</h2><div id="categoryList" class="accounts"></div><div class="notice">Categorisation is performed on your device using editable keyword rules. No transaction details are sent to an AI provider.</div></div></div></section>
  <div class="footer">My Finance · Private personal finance tracker · NPR</div>
 </div>
@@ -273,7 +317,7 @@ async function loadPendingInbox() {
 }
 
 function renderPendingInbox() {
-  $('pendingCount').textContent = pendingInbox.length;
+  $('pendingCount').textContent = pendingInbox.length;if($('mobilePendingCount'))$('mobilePendingCount').textContent=pendingInbox.length;
   if (!pendingInbox.length) {
     $('pendingList').innerHTML = '<div class="empty">No pending transactions. New bank SMS transactions will appear here for your approval.</div>';
     return;
@@ -705,7 +749,7 @@ function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactio
 async function saveRule(){let keyword=$('rKeyword').value.trim(),category=$('rCategory').value;if(!keyword){toast('Enter a keyword.');return}let {error}=await sb.from('category_rules').insert({user_id:user.id,keyword,category});if(error){toast(error.message);return}closeModal('ruleModal');$('rKeyword').value='';await loadData();toast('Rule added.')}
 async function deleteRule(id){let {error}=await sb.from('category_rules').delete().eq('id',id);if(error){toast(error.message);return}await loadData()}
 function switchTab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name))}
-function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}$('fDate').value=today();$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');showModal('txnModal')};$('fType').onchange = () => {
+function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}$('fDate').value=today();$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');showModal('txnModal')};if($('mobileAddTxnBtn'))$('mobileAddTxnBtn').onclick=()=>$('addTxnBtn').click();$('fType').onchange = () => {
   $('transferTargetWrap').classList.toggle(
     'hidden',
     $('fType').value !== 'transfer'
