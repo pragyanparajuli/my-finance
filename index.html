@@ -167,7 +167,59 @@ let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String
 function tableHtml(rows){if(!rows.length)return '<div class="empty">No transactions yet. Add one or import a statement.</div>';return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="amount">Amount</th></tr></thead><tbody>${rows.map(t=>{let a=accounts.find(a=>a.id===t.account_id);return `<tr><td>${esc(t.txn_date)}</td><td>${esc(t.description)}</td><td>${esc(a?.name||'—')}</td><td><span class="tag">${esc(t.category||'Other')}</span></td><td class="amount" style="color:${t.amount>=0?'var(--green)':'var(--red)'}">${t.amount>0?'+':''}${npr(t.amount)}</td></tr>`}).join('')}</tbody></table></div>`}
 function filterTransactions(){let q=($('txnSearch')?.value||'').toLowerCase(),aid=$('txnAccountFilter')?.value||'';let rows=[...transactions].filter(t=>(!aid||t.account_id===aid)&&(!q||`${t.description} ${t.category}`.toLowerCase().includes(q))).sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date)));$('allTable').innerHTML=tableHtml(rows)}
 function renderRules(){$('rulesList').innerHTML=rules.length?rules.map(r=>`<div class="account" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><strong style="font-size:14px">“${esc(r.keyword)}”</strong><div class="muted" style="font-size:12px">→ ${esc(r.category)}</div></div><button class="small-btn" onclick="deleteRule('${r.id}')">Remove</button></div>`).join(''):'<div class="empty">No custom rules yet. Built-in rules are active.</div>'}
-async function loadData(){setSync('● Syncing…');let [ar,tr,rr]=await Promise.all([sb.from('accounts').select('*').order('created_at'),sb.from('transactions').select('*').order('txn_date',{ascending:false}),sb.from('category_rules').select('*').order('created_at')]);if(ar.error||tr.error||rr.error){console.error(ar.error,tr.error,rr.error);toast('Could not load data. Check your database setup.');setSync('● Sync error');return}accounts=ar.data||[];transactions=tr.data||[];rules=rr.data||[];render();setSync('● Synced')}
+async function loadData() {
+  setSync('● Syncing…');
+
+  try {
+    const [ar, rr] = await Promise.all([
+      sb.from('accounts')
+        .select('*')
+        .order('created_at'),
+
+      sb.from('category_rules')
+        .select('*')
+        .order('created_at')
+    ]);
+
+    if (ar.error) throw ar.error;
+    if (rr.error) throw rr.error;
+
+    accounts = ar.data || [];
+    rules = rr.data || [];
+
+    // Load every transaction in batches of 1,000.
+    let allTransactions = [];
+    let start = 0;
+    const batchSize = 1000;
+
+    while (true) {
+      const { data, error } = await sb
+        .from('transactions')
+        .select('*')
+        .order('txn_date', { ascending: false })
+        .order('id', { ascending: false })
+        .range(start, start + batchSize - 1);
+
+      if (error) throw error;
+
+      allTransactions = allTransactions.concat(data || []);
+
+      if (!data || data.length < batchSize) break;
+
+      start += batchSize;
+    }
+
+    transactions = allTransactions;
+
+    render();
+    setSync('● Synced');
+
+  } catch (err) {
+    console.error('Load data error:', err);
+    toast('Could not load all data: ' + err.message);
+    setSync('● Sync error');
+  }
+}
 async function authAction(){if(!configured()){toast('First add your Supabase URL and key in index.html.');return}let email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Enter email and password.');return} $('authButton').disabled=true;let res=isSignup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});$('authButton').disabled=false;if(res.error){toast(res.error.message);return}if(isSignup&&!res.data.session){toast('Check your email to confirm your account, then sign in.');return}if(res.data.session){user=res.data.user;await enterApp()}}
 async function enterApp(){ $('authView').classList.add('hidden');$('appView').classList.remove('hidden');await loadData();if(!window._financeRealtime){window._financeRealtime=sb.channel('finance-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'accounts',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'category_rules',filter:'user_id=eq.'+user.id},()=>loadData()).subscribe()}}
 async function saveAccount(){let name=$('aName').value.trim(),kind=$('aKind').value,balance=Number($('aBalance').value||0);if(!name){toast('Enter an account name.');return}let {error}=await sb.from('accounts').insert({user_id:user.id,name,kind,opening_balance:balance});if(error){toast(error.message);return}closeModal('accountModal');$('aName').value='';$('aBalance').value='0';await loadData();toast('Account added.')}
