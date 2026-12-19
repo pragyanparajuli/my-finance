@@ -86,6 +86,9 @@ td:nth-child(2) {
     white-space: nowrap;
   }
 }
+
+.pending-list{display:grid;gap:12px}.pending-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 4px 18px rgba(20,31,55,.025)}.pending-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.pending-description{font-weight:700;line-height:1.4;overflow-wrap:anywhere}.pending-meta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}.pending-amount{font-weight:750;white-space:nowrap}.pending-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.pending-actions .btn{padding:9px 12px;font-size:12px}.pending-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:20px;background:#fff0d8;color:#8a5700;font-size:11px;margin-left:4px}
+@media(max-width:760px){.pending-card{padding:13px}.pending-top{gap:8px}.pending-amount{font-size:14px}.pending-actions .btn{flex:1;min-width:75px}}
 </style></head>
 <body>
 <div id="authView" class="auth">
@@ -101,9 +104,10 @@ td:nth-child(2) {
  <header class="top"><div class="brand"><div class="logo">M</div><div><h1>My Finance</h1><small>Personal money dashboard</small></div></div><div class="top-actions"><span class="pill" id="syncStatus">● Connected</span><button class="btn secondary" id="signOutBtn">Sign out</button></div></header>
  <section class="hero"><div><div class="eyebrow">Total account balance</div><div class="balance" id="totalBalance">रु 0.00</div><div class="hero-note">Across all your accounts · NPR</div></div><div class="hero-stats"><div><span class="eyebrow">Income this month</span><strong class="positive" id="monthIncome">रु 0</strong></div><div><span class="eyebrow">Expenses this month</span><strong class="negative" id="monthExpense">रु 0</strong></div></div></section>
  <section class="stats"><div class="stat"><label>Transactions</label><strong id="txnCount">0</strong></div><div class="stat"><label>Accounts & wallets</label><strong id="accountCount">0</strong></div><div class="stat"><label>Net this month</label><strong id="monthNet">रु 0</strong></div></section>
- <nav class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="accounts">Accounts</button><button class="tab" data-tab="import">Import / Export</button><button class="tab" data-tab="rules">Categories & rules</button></nav>
+ <nav class="tabs"><button class="tab active" data-tab="overview">Overview</button><button class="tab" data-tab="transactions">Transactions</button><button class="tab" data-tab="pending">Pending <span id="pendingCount" class="pending-count">0</span></button><button class="tab" data-tab="accounts">Accounts</button><button class="tab" data-tab="import">Import / Export</button><button class="tab" data-tab="rules">Categories & rules</button></nav>
  <section id="overview" class="section active"><div class="layout"><div class="panel"><div class="panel-head"><h2>Recent transactions</h2><button class="small-btn" data-goto="transactions">See all</button></div><div id="recentTable"></div></div><div class="panel"><div class="panel-head"><h2>Your accounts</h2><button class="small-btn" data-goto="accounts">Manage</button></div><div class="accounts" id="overviewAccounts"></div><div class="notice">Transfers between your own accounts should be recorded as transfers, not expenses, so your spending reports stay accurate.</div></div></div></section>
  <section id="transactions" class="section"><div class="panel"><div class="panel-head"><h2>All transactions</h2><div class="actions"><button class="btn blue" id="addTxnBtn">+ Add transaction</button><button class="btn secondary" id="exportQuick">Export Excel</button></div></div><div class="form-grid"><div class="field"><label>Search</label><input id="txnSearch" placeholder="Search description or category"></div><div class="field"><label>Account</label><select id="txnAccountFilter"><option value="">All accounts</option></select></div></div><div id="allTable" class="table-wrap"></div></div></section>
+ <section id="pending" class="section"><div class="panel"><div class="panel-head"><div><h2>Pending bank transactions</h2><div class="muted" style="font-size:12px">Bank SMS transactions wait here until you approve them.</div></div><button class="btn secondary" id="refreshPendingBtn">Refresh</button></div><div id="pendingList" class="pending-list"><div class="empty">Loading pending transactions…</div></div></div></section>
  <section id="accounts" class="section"><div class="panel"><div class="panel-head"><h2>Accounts & wallets</h2><button class="btn blue" id="addAccountBtn">+ Add account</button></div><div id="accountsList" class="accounts"></div><div class="notice">Opening balance is the balance before the first transaction you enter. For accurate balances, import statements from a clear starting date and avoid double-counting opening balances.</div></div></section>
  <section id="import" class="section"><div class="layout"><div class="panel"><h2>Import bank or wallet statements</h2><p class="muted" style="font-size:13px;line-height:1.5">Upload .xlsx, .xls or .csv. The importer tries to recognise common date, description, debit, credit and amount columns. Review the detected mapping before importing.</p><div class="field"><label>Choose account</label><select id="importAccount"></select></div><div class="field"><label>Statement file</label><input type="file" id="statementFile" accept=".xlsx,.xls,.csv"></div><div id="importPreview"></div><button class="btn blue" id="doImportBtn" disabled>Import transactions</button></div><div class="panel"><h2>Export your data</h2><p class="muted" style="font-size:13px;line-height:1.5">Download your transaction history for your own records or to move to another app.</p><div class="field"><label>Export scope</label><select id="exportScope"><option value="all">All transactions</option><option value="month">This month</option><option value="account">Selected account</option></select></div><div class="field"><label>Account (if selected)</label><select id="exportAccount"></select></div><div class="actions"><button class="btn blue" id="exportExcelBtn">Export Excel (.xlsx)</button><button class="btn secondary" id="exportCsvBtn">Export CSV</button></div><div class="notice">We recommend exporting a backup regularly. Export files contain sensitive financial information; store them safely.</div></div></div></section>
  <section id="rules" class="section"><div class="layout"><div class="panel"><div class="panel-head"><h2>Automatic categorisation rules</h2><button class="btn blue" id="addRuleBtn">+ Add rule</button></div><p class="muted" style="font-size:13px">If a transaction description contains a keyword, the app assigns the selected category. Rules run during import and when you add transactions.</p><div id="rulesList"></div></div><div class="panel"><h2>Built-in categories</h2><div id="categoryList" class="accounts"></div><div class="notice">Categorisation is performed on your device using editable keyword rules. No transaction details are sent to an AI provider.</div></div></div></section>
@@ -112,6 +116,7 @@ td:nth-child(2) {
 <div id="txnModal" class="modal-back"><div class="modal"><h2>Add transaction</h2><div class="form-grid"><div class="field"><label>Date</label><input id="fDate" type="date"></div><div class="field"><label>Type</label><select id="fType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div></div><div class="field"><label>Description</label><input id="fDesc" placeholder="e.g. Grocery shopping"></div><div class="form-grid"><div class="field"><label>Amount (NPR)</label><input id="fAmount" type="number" min="0" step="0.01" placeholder="0.00"></div><div class="field"><label>Account</label><select id="fAccount"></select></div></div><div class="field hidden" id="transferTargetWrap"><label>Transfer to account</label><select id="fToAccount"></select></div><div class="field"><label>Category</label><select id="fCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="txnModal">Cancel</button><button class="btn blue" id="saveTxnBtn">Save transaction</button></div></div></div>
 <div id="accountModal" class="modal-back"><div class="modal"><h2>Add account</h2><div class="field"><label>Account name</label><input id="aName" placeholder="e.g. NIC Asia Savings"></div><div class="form-grid"><div class="field"><label>Type</label><select id="aKind"><option>Bank</option><option>Wallet</option><option>Cash</option><option>Credit card</option><option>Other</option></select></div><div class="field"><label>Opening balance (NPR)</label><input id="aBalance" type="number" step="0.01" value="0"></div></div><div class="modal-foot"><button class="btn secondary" data-close="accountModal">Cancel</button><button class="btn blue" id="saveAccountBtn">Save account</button></div></div></div>
 <div id="ruleModal" class="modal-back"><div class="modal"><h2>Add categorisation rule</h2><div class="field"><label>Description contains</label><input id="rKeyword" placeholder="e.g. daraz"></div><div class="field"><label>Assign category</label><select id="rCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="ruleModal">Cancel</button><button class="btn blue" id="saveRuleBtn">Save rule</button></div></div></div>
+<div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
 <div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -200,7 +205,7 @@ const DEFAULT_RULES = [
   ['dividend', 'Dividend'],
   ['interest', 'Bank Interest']
 ];
-let sb=null,user=null,accounts=[],transactions=[],rules=[],pendingRows=[],pendingFileName='';let isSignup=false;
+let sb=null,user=null,accounts=[],transactions=[],rules=[],pendingRows=[],pendingInbox=[],editingPendingId=null,pendingFileName='';let isSignup=false;
 const $=id=>document.getElementById(id);const npr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'NPR',maximumFractionDigits:2}).format(Number(n)||0);const today=()=>new Date().toISOString().slice(0,10);const monthStart=()=>today().slice(0,7)+'-01';
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function showModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
@@ -247,6 +252,109 @@ let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String
 function tableHtml(rows){if(!rows.length)return '<div class="empty">No transactions yet. Add one or import a statement.</div>';return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="amount">Amount</th></tr></thead><tbody>${rows.map(t=>{let a=accounts.find(a=>a.id===t.account_id);return `<tr><td>${esc(t.txn_date)}</td><td>${esc(t.description)}</td><td>${esc(a?.name||'—')}</td><td><span class="tag">${esc(t.category||'Other')}</span></td><td class="amount" style="color:${t.amount>=0?'var(--green)':'var(--red)'}">${t.amount>0?'+':''}${npr(t.amount)}</td></tr>`}).join('')}</tbody></table></div>`}
 function filterTransactions(){let q=($('txnSearch')?.value||'').toLowerCase(),aid=$('txnAccountFilter')?.value||'';let rows=[...transactions].filter(t=>(!aid||t.account_id===aid)&&(!q||`${t.description} ${t.category}`.toLowerCase().includes(q))).sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date)));$('allTable').innerHTML=tableHtml(rows)}
 function renderRules(){$('rulesList').innerHTML=rules.length?rules.map(r=>`<div class="account" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><strong style="font-size:14px">“${esc(r.keyword)}”</strong><div class="muted" style="font-size:12px">→ ${esc(r.category)}</div></div><button class="small-btn" onclick="deleteRule('${r.id}')">Remove</button></div>`).join(''):'<div class="empty">No custom rules yet. Built-in rules are active.</div>'}
+async function loadPendingInbox() {
+  const { data, error } = await sb
+    .from('pending_transactions')
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Pending transactions error:', error);
+    pendingInbox = [];
+    $('pendingCount').textContent = '0';
+    $('pendingList').innerHTML = `<div class="notice" style="background:#fff1f1;color:#a33">Could not load pending transactions: ${esc(error.message)}</div>`;
+    return;
+  }
+
+  pendingInbox = data || [];
+  renderPendingInbox();
+}
+
+function renderPendingInbox() {
+  $('pendingCount').textContent = pendingInbox.length;
+  if (!pendingInbox.length) {
+    $('pendingList').innerHTML = '<div class="empty">No pending transactions. New bank SMS transactions will appear here for your approval.</div>';
+    return;
+  }
+
+  $('pendingList').innerHTML = pendingInbox.map(t => {
+    const account = accounts.find(a => a.id === t.account_id);
+    const amount = Number(t.amount || 0);
+    const color = amount >= 0 ? 'var(--green)' : 'var(--red)';
+    return `<article class="pending-card">
+      <div class="pending-top">
+        <div style="min-width:0">
+          <div class="pending-description">${esc(t.description || 'Bank transaction')}</div>
+          <div class="pending-meta">${esc(t.txn_date || '')} · ${esc(account?.name || 'Laxmi Sunrise')} · ${esc(t.category || 'Others')}</div>
+        </div>
+        <div class="pending-amount" style="color:${color}">${amount > 0 ? '+' : ''}${npr(amount)}</div>
+      </div>
+      <div class="pending-actions">
+        <button class="btn blue" onclick="approvePending('${t.id}')">Approve</button>
+        <button class="btn secondary" onclick="openPendingEdit('${t.id}')">Edit</button>
+        <button class="btn danger" onclick="rejectPending('${t.id}')">Reject</button>
+      </div>
+    </article>`;
+  }).join('');
+}
+
+async function approvePending(id) {
+  if (!confirm('Approve this transaction and add it to your account history?')) return;
+  const { data, error } = await sb.rpc('approve_pending_transaction', { p_pending_id: id });
+  if (error) { toast('Approval failed: ' + error.message); return; }
+  await loadData();
+  toast('Transaction approved and added to your account.');
+}
+
+function openPendingEdit(id) {
+  const t = pendingInbox.find(x => x.id === id);
+  if (!t) return;
+  editingPendingId = id;
+  $('pDate').value = t.txn_date || today();
+  $('pDesc').value = t.description || '';
+  $('pType').value = t.txn_type === 'income' ? 'income' : 'expense';
+  $('pAmount').value = Math.abs(Number(t.amount || 0));
+  const categories = $('pType').value === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  fillSelect('pCategory', categories.map(c => ({ value:c, label:c })));
+  $('pCategory').value = t.category || 'Others';
+  showModal('pendingEditModal');
+}
+
+async function savePendingEdit() {
+  const date = $('pDate').value;
+  const description = $('pDesc').value.trim();
+  const amountValue = Number($('pAmount').value);
+  const type = $('pType').value;
+  const category = $('pCategory').value;
+  if (!editingPendingId || !date || !description || !(amountValue > 0)) {
+    toast('Enter a valid date, description and amount.');
+    return;
+  }
+  const { error } = await sb.from('pending_transactions').update({
+    txn_date: date,
+    description,
+    amount: type === 'income' ? amountValue : -amountValue,
+    txn_type: type,
+    category
+  }).eq('id', editingPendingId).eq('user_id', user.id).eq('status', 'pending');
+  if (error) { toast('Could not save changes: ' + error.message); return; }
+  closeModal('pendingEditModal');
+  editingPendingId = null;
+  await loadPendingInbox();
+  toast('Pending transaction updated.');
+}
+
+async function rejectPending(id) {
+  if (!confirm('Reject this SMS transaction? It will not affect your account balance.')) return;
+  const { error } = await sb.from('pending_transactions').update({ status: 'rejected' })
+    .eq('id', id).eq('user_id', user.id).eq('status', 'pending');
+  if (error) { toast('Could not reject transaction: ' + error.message); return; }
+  await loadPendingInbox();
+  toast('Transaction rejected.');
+}
+
 async function loadData() {
   setSync('● Syncing…');
 
@@ -292,6 +400,7 @@ async function loadData() {
     transactions = allTransactions;
 
     render();
+    await loadPendingInbox();
     setSync('● Synced');
 
   } catch (err) {
@@ -301,7 +410,7 @@ async function loadData() {
   }
 }
 async function authAction(){if(!configured()){toast('First add your Supabase URL and key in index.html.');return}let email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password){toast('Enter email and password.');return} $('authButton').disabled=true;let res=isSignup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});$('authButton').disabled=false;if(res.error){toast(res.error.message);return}if(isSignup&&!res.data.session){toast('Check your email to confirm your account, then sign in.');return}if(res.data.session){user=res.data.user;await enterApp()}}
-async function enterApp(){ $('authView').classList.add('hidden');$('appView').classList.remove('hidden');await loadData();if(!window._financeRealtime){window._financeRealtime=sb.channel('finance-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'accounts',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'category_rules',filter:'user_id=eq.'+user.id},()=>loadData()).subscribe()}}
+async function enterApp(){ $('authView').classList.add('hidden');$('appView').classList.remove('hidden');await loadData();if(!window._financeRealtime){window._financeRealtime=sb.channel('finance-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'accounts',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'category_rules',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'pending_transactions',filter:'user_id=eq.'+user.id},()=>loadPendingInbox()).subscribe()}}
 async function saveAccount(){let name=$('aName').value.trim(),kind=$('aKind').value,balance=Number($('aBalance').value||0);if(!name){toast('Enter an account name.');return}let {error}=await sb.from('accounts').insert({user_id:user.id,name,kind,opening_balance:balance});if(error){toast(error.message);return}closeModal('accountModal');$('aName').value='';$('aBalance').value='0';await loadData();toast('Account added.')}
 async function deleteAccount(id){let used=transactions.some(t=>t.account_id===id);if(used){toast('This account has transactions. Export or move them before deleting the account.');return}if(!confirm('Delete this empty account?'))return;let {error}=await sb.from('accounts').delete().eq('id',id);if(error){toast(error.message);return}await loadData()}
 async function saveTxn(){let date=$('fDate').value,desc=$('fDesc').value.trim(),amt=Number($('fAmount').value),type=$('fType').value,account_id=$('fAccount').value,to_id=$('fToAccount').value,category=$('fCategory').value;if(!date||!desc||!(amt>0)||!account_id){toast('Complete date, description, amount and account.');return}let rows;if(type==='transfer'){if(!to_id||to_id===account_id){toast('Choose a different destination account.');return}rows=[{user_id:user.id,txn_date:date,description:'Transfer to '+(accounts.find(a=>a.id===to_id)?.name||'account')+': '+desc,amount:-amt,txn_type:'transfer',account_id,category:'Transfer',source:'manual'},{user_id:user.id,txn_date:date,description:'Transfer from '+(accounts.find(a=>a.id===account_id)?.name||'account')+': '+desc,amount:amt,txn_type:'transfer',account_id:to_id,category:'Transfer',source:'manual'}]}else{rows=[{user_id:user.id,txn_date:date,description:desc,amount:type==='income'?amt:-amt,txn_type:type,account_id,category:category||autoCategory(desc),source:'manual'}]}let {error}=await sb.from('transactions').insert(rows);if(error){toast(error.message);return}closeModal('txnModal');$('fDesc').value='';$('fAmount').value='';await loadData();toast('Transaction saved.')}
@@ -612,7 +721,7 @@ function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>
     'fCategory',
     categories.map(c => ({value:c,label:c}))
   );
-};$('addAccountBtn').onclick=()=>showModal('accountModal');$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;$('txnSearch').oninput=filterTransactions;$('txnAccountFilter').onchange=filterTransactions;}
+};$('addAccountBtn').onclick=()=>showModal('accountModal');$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;$('txnSearch').oninput=filterTransactions;$('txnAccountFilter').onchange=filterTransactions;$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};}
 async function boot(){wire();if(!configured()){$('authView').classList.remove('hidden');$('authTitle').textContent='Set up your free app';$('authButton').textContent='Setup instructions';$('authButton').onclick=()=>toast('Open README.md and follow the Supabase setup steps, then add your project URL and anon key in index.html.');return}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let {data:{session}}=await sb.auth.getSession();if(session){user=session.user;await enterApp()}sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session){user=session.user;await enterApp()}})}
 boot();
 </script></body></html>
