@@ -412,7 +412,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function monthTx(){return transactions.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7))}
 function accountBalance(a){return Number(a.opening_balance||0)+transactions.filter(t=>t.account_id===a.id).reduce((s,t)=>s+Number(t.amount||0),0)}
 function isOfficeTxn(t){
-  const account=accounts.find(a=>String(a.id)===String(t.account_id));
+  const account=accounts.find(a=>String(a.id).trim()===String(t.account_id).trim());
   return String(account?.kind||'').trim().toLowerCase()==='office';
 }
 function render(){let m=monthTx(),inc=m.filter(t=>t.amount>0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),exp=-m.filter(t=>t.amount<0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),net=inc-exp,total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);
@@ -466,7 +466,7 @@ if(periodLabel){
   const categoryMap={income:{},expense:{}};
 
   transactions.forEach(t=>{
-    if(t.txn_type==='transfer'||isOfficeTxn(t))return;
+    if(   t.txn_type==='transfer' ||   isOfficeTxn(t) ||   ['petty cash income','petty cash expenses'].includes(String(t.category||'').trim().toLowerCase()) )return;
 
     const key=String(t.txn_date||'').slice(0,7);
     if(!selectedKeys.has(key))return;
