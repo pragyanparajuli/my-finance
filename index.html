@@ -218,6 +218,39 @@ body:has(#import.active) .hero,
 body:has(#rules.active) .hero {
   display: none !important;
 }
+
+/* Cleaner desktop Overview layout */
+@media (min-width: 761px) {
+  #overview .overview-lower {
+    grid-template-columns: 1fr;
+  }
+
+  #overviewAccounts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  #overviewAccounts .account-card {
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  #overviewAccounts .account-card-balance {
+    font-size: 16px;
+    margin: 9px 0 5px;
+  }
+
+  #overviewAccounts .account-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    font-size: 16px;
+  }
+
+  #overviewAccounts .account-card-head {
+    gap: 7px;
+  }
+}
 </style></head>
 <body>
 <div id="authView" class="auth">
