@@ -412,8 +412,8 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function monthTx(){return transactions.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7))}
 function accountBalance(a){return Number(a.opening_balance||0)+transactions.filter(t=>t.account_id===a.id).reduce((s,t)=>s+Number(t.amount||0),0)}
 function isOfficeTxn(t){
-  const account=accounts.find(a=>a.id===t.account_id);
-  return account?.kind==='Office';
+  const account=accounts.find(a=>String(a.id)===String(t.account_id));
+  return String(account?.kind||'').trim().toLowerCase()==='office';
 }
 function render(){let m=monthTx(),inc=m.filter(t=>t.amount>0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),exp=-m.filter(t=>t.amount<0&&t.txn_type!=='transfer').reduce((s,t)=>s+Number(t.amount),0),net=inc-exp,total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);
 let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('txnCategoryFilter',CATEGORIES.map(c=>({value:c,label:c})),'<option value="">All categories</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');const selectedType = $('fType').value;
