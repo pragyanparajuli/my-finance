@@ -1136,18 +1136,25 @@ $('statementFile').addEventListener('change', async e => {
     pendingFileName = f.name;
 
     $('importPreview').innerHTML = `
-      <div class="notice">
-        <b>${pendingRows.length} transactions detected</b>
-        <br>
-        Sample:
-        ${esc(pendingRows.slice(0, 3).map(x =>
-          `${x.txn_date} · ${x.description} · ${npr(x.amount)}`
-        ).join(' | '))}
-        <br>
-        Check the account selection before importing.
-        Categorisation is automatic and can be edited later.
-      </div>
-    `;
+  <div class="notice">
+    <b>${pendingRows.length} transactions detected</b>
+    <br><br>
+    <b>Sample transactions:</b>
+    <div style="margin-top:8px">
+      ${pendingRows.slice(0,5).map(x => `
+        <div style="padding:8px 0;border-bottom:1px solid #ddd">
+          <b>${esc(x.txn_date)}</b> · ${esc(x.description)}
+          <br>
+          ${npr(x.amount)} · ${esc(x.category)}
+          · <b>${esc(x.txn_type.toUpperCase())}</b>
+        </div>
+      `).join('')}
+    </div>
+    <br>
+    Check the account selection before importing.
+    Categorisation is automatic and can be edited later.
+  </div>
+`;
 
     $('doImportBtn').disabled = !pendingRows.length;
 
