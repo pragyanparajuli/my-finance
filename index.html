@@ -957,34 +957,27 @@ function parseStatement(rows) {
       throw Error('Both Withdraw and Deposit contain amounts: ' + description);
     }
 
-    const isIncome = deposit > 0;
-    const amount = isIncome ? deposit : -withdraw;
-    const txn_type = isIncome ? 'income' : 'expense';
+    const isMoving = bankType.trim().toLowerCase() === 'moving';
+const isIncome = deposit > 0;
+const amount = isIncome ? deposit : -withdraw;
+const txn_type = isMoving ? 'transfer' : (isIncome ? 'income' : 'expense');
 
-    // ATM cash withdrawals are transfers, not expenses.
-    if (
-      bankType.trim().toLowerCase() === 'moving' &&
-      withdraw > 0
-    ) {
-      return {
-        txn_date: date,
-        description,
-        amount: -withdraw,
-        txn_type: 'transfer',
-        category: 'Transfer',
-        isCashTransfer: true
-      };
-    }
+  const mappedCategory = mapBankCategory(bankType, txn_type);
+const automaticCategory = autoCategory(description, bankType, txn_type);
 
-    const category =
-      mapBankCategory(bankType, txn_type) ||
-      autoCategory(description, bankType, txn_type);
+const isUnmatched = !mappedCategory && automaticCategory === 'Others';
+
+const finalType = isMoving || isUnmatched ? 'transfer' : txn_type;
+
+const category = isMoving || isUnmatched
+  ? 'Transfer'
+  : mappedCategory || automaticCategory;
 
     return {
       txn_date: date,
       description,
       amount,
-      txn_type,
+      txn_type: finalType,
       category
     };
   }).filter(Boolean);
