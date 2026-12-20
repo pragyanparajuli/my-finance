@@ -867,9 +867,30 @@ function findCol(headers, patterns) {
   const normalizedHeaders = headers.map(h => normHeader(h));
   return normalizedHeaders.findIndex(h => patterns.includes(h));
 }
-function parseDate(v){if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);if(typeof v==='number'&&window.XLSX){let d=XLSX.SSF.parse_date_code(v);if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`}let s=String(v||'').trim();if(!s)return '';let d=new Date(s);if(!isNaN(d))return d.toISOString().slice(0,10);let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;return ''}
+function parseDate(v){
+  if(v instanceof Date&&!isNaN(v)){
+    return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
+  }
 
+  if(typeof v==='number'&&window.XLSX){
+    let d=XLSX.SSF.parse_date_code(v);
+    if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+  }
 
+  let s=String(v||'').trim();
+  if(!s)return '';
+
+  let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+
+  let d=new Date(s);
+  if(!isNaN(d)){
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  return '';
+}
+  
 function mapBankCategory(bankType, txnType) {
   const key = String(bankType || '').trim().toLowerCase();
 
