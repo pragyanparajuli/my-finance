@@ -382,7 +382,7 @@ const DEFAULT_RULES = [
   ['dividend', 'Dividend'],
   ['interest', 'Bank Interest']
 ];
-let sb=null,user=null,accounts=[],transactions=[],rules=[],pendingRows=[],pendingInbox=[],editingPendingId=null,pendingFileName='';let isSignup=false;let financeCharts={};let overviewBalancesVisible=false;
+let sb=null,user=null,accounts=[],transactions=[],rules=[],pendingRows=[],pendingInbox=[],editingPendingId=null,pendingFileName='';let isSignup=false;let financeCharts={};window.overviewBalancesVisible=window.overviewBalancesVisible??false;
 const $=id=>document.getElementById(id);const npr=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'NPR',maximumFractionDigits:2}).format(Number(n)||0);const today=()=>new Date().toISOString().slice(0,10);const monthStart=()=>today().slice(0,7)+'-01';
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function showModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}
@@ -416,11 +416,11 @@ function isOfficeTxn(t){
   return String(account?.kind||'').trim().toLowerCase()==='office';
 }
 function toggleOverviewBalances(){
-  overviewBalancesVisible=!overviewBalancesVisible;
+  window.overviewBalancesVisible=!window.overviewBalancesVisible;
 
   const button=$('toggleOverviewBalances');
   if(button){
-    button.textContent=overviewBalancesVisible?'◉ Hide':'◉ Show';
+    button.textContent=window.overviewBalancesVisible?'◉ Hide':'◉ Show';
   }
 
   render();
@@ -438,9 +438,9 @@ fillSelect(
   availableCategories.map(c => ({value:c,label:c}))
 );fillSelect('rCategory',CATEGORIES.map(c=>({value:c,label:c})));
 const accountPicture=a=>a.image_path?`<img src="${esc(accountImageUrl(a))}" alt="${esc(a.name)} account picture">`:`<span class="account-image-placeholder">＋</span>`;
-const accountCard=a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${overviewBalancesVisible?npr(accountBalance(a)):'••••••'}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button></div></div>`;
+const accountCard=a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${window.overviewBalancesVisible?npr(accountBalance(a)):'••••••'}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button></div></div>`;
 $('overviewAccounts').innerHTML=accounts.length?accounts.map(accountCard).join(''):'<div class="empty">Add your first account to get started.</div>';
-$('accountsList').innerHTML=accounts.length?accounts.map(a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${overviewBalancesVisible?npr(accountBalance(a)):'••••••'}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><span><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button><button class="small-btn" onclick="deleteAccount('${a.id}')">Delete</button></span></div></div>`).join(''):'<div class="empty">No accounts yet.</div>';
+$('accountsList').innerHTML=accounts.length?accounts.map(a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${npr(accountBalance(a))}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><span><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button><button class="small-btn" onclick="deleteAccount('${a.id}')">Delete</button></span></div></div>`).join(''):'<div class="empty">No accounts yet.</div>';
 let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date))).slice(0,6);$('recentTable').innerHTML=tableHtml(recent);filterTransactions();renderRules();$('categoryList').innerHTML=CATEGORIES.map(c=>`<div class="account"><div class="a-name">Category</div><strong style="font-size:14px">${esc(c)}</strong></div>`).join('');renderFinanceCharts();}
 function chartPalette(){return ['#6178ff','#19a77a','#f2a65a','#9b7cf6','#e46d87','#43a6c5','#8b9aaf','#d2b04c','#5d8d73','#bd7cce','#7b87a8'];}
 function monthBuckets(){
