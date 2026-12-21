@@ -417,6 +417,12 @@ function isOfficeTxn(t){
 }
 function toggleOverviewBalances(){
   overviewBalancesVisible=!overviewBalancesVisible;
+
+  const button=$('toggleOverviewBalances');
+  if(button){
+    button.textContent=overviewBalancesVisible?'◉ Hide':'◉ Show';
+  }
+
   render();
 }
 function render(){let m=monthTx().filter(t=>t.txn_type!=='transfer'&&!isOfficeTxn(t)), inc=m.filter(t=>t.amount>0).reduce((s,t)=>s+Number(t.amount),0), exp=-m.filter(t=>t.amount<0).reduce((s,t)=>s+Number(t.amount),0), net=inc-exp, total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=npr(total);$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);
