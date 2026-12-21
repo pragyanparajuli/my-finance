@@ -949,12 +949,10 @@ function mapBankCategory(bankType, txnType) {
     'bonus': 'Bonus',
     'payroll': 'Payroll',
     'dividend': 'Dividend',
-    'others': 'Others',
-    'loans': 'Loans',
     'others': 'Others'
   };
 
-  if (key === 'loan') {
+  if (key === 'loan' || key === 'loans') {
     return txnType === 'income' ? 'Others' : 'Loans';
   }
 
