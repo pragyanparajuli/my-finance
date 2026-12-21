@@ -896,24 +896,31 @@ function findCol(headers, patterns) {
   return normalizedHeaders.findIndex(h => patterns.includes(h));
 }
 function parseDate(v){
-  if(v instanceof Date&&!isNaN(v)){
-    return `${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,'0')}-${String(v.getDate()).padStart(2,'0')}`;
-  }
-
-  if(typeof v==='number'&&window.XLSX){
-    let d=XLSX.SSF.parse_date_code(v);
-    if(d)return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
-  }
-
-  let s=String(v||'').trim();
-  if(!s)return '';
-
-  let m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
-
-  let d=new Date(s);
-  if(!isNaN(d)){
+  if(v instanceof Date && !isNaN(v)){
+    const d = new Date(v.getTime());
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  if(typeof v === 'number' && window.XLSX){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d){
+      return `${d.y}-${String(d.m).padStart(2,'0')}-${String(d.d).padStart(2,'0')}`;
+    }
+  }
+
+  const s = String(v || '').trim();
+  if(!s) return '';
+
+  // Already formatted as YYYY-MM-DD
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(m){
+    return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  }
+
+  // DD/MM/YYYY or DD-MM-YYYY
+  m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if(m){
+    return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
   }
 
   return '';
@@ -1046,6 +1053,14 @@ async function doImport() {
   $('doImportBtn').disabled = true;
 
   try {
+    // Load existing transactions for this account.
+    const { data: existingRows, error: existingError } = await sb
+      .from('transactions')
+      .select('id,txn_date,amount,description,txn_type,source')
+      .eq('user_id', user.id)
+      .eq('account_id', account_id);
+
+    if (existingError) throw existingError;
     // Find the existing Cash account.
     const { data: cashAccount, error: cashError } = await sb
       .from('accounts')
@@ -1067,8 +1082,39 @@ async function doImport() {
     }
 
     const rows = [];
+    const matchedExistingIds = new Set();
 
+    function sameTransaction(existing, incoming) {
+      const oldDate = new Date(String(existing.txn_date).slice(0,10) + 'T00:00:00Z');
+      const newDate = new Date(String(incoming.txn_date).slice(0,10) + 'T00:00:00Z');
+
+      if (isNaN(oldDate) || isNaN(newDate)) return false;
+
+      const dayDifference = Math.abs(oldDate - newDate) / 86400000;
+
+      const oldDescription = String(existing.description || '').trim().toLowerCase().replace(/\s+/g,' ');
+      const newDescription = String(incoming.description || '').trim().toLowerCase().replace(/\s+/g,' ');
+
+      return dayDifference <= 1 &&
+        oldDescription === newDescription &&
+        Math.abs(Number(existing.amount) - Number(incoming.amount)) < 0.005 &&
+        String(existing.txn_type || '').toLowerCase() === String(incoming.txn_type || '').toLowerCase();
+    }
     for (const t of pendingRows) {
+        const duplicate = (existingRows || [])
+        .filter(old => !matchedExistingIds.has(String(old.id)))
+        .filter(old => Boolean(old.source)) 
+        .filter(old => sameTransaction(old, t))
+        .sort((a, b) => {
+          const da = Math.abs(new Date(a.txn_date) - new Date(t.txn_date));
+          const db = Math.abs(new Date(b.txn_date) - new Date(t.txn_date));
+          return da - db;
+        })[0];
+
+      if (duplicate) {
+        matchedExistingIds.add(String(duplicate.id));
+        continue;
+      }
       const baseId = [
         account_id,
         t.txn_date,
