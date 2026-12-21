@@ -286,7 +286,7 @@ body:has(#rules.active) .hero {
  <section id="transactions" class="section"><div class="panel txn-panel"><div class="panel-head"><div><h2>Transactions</h2><p class="muted txn-subtitle">Filter your records to find exactly what you need.</p></div><div class="actions"><button class="btn blue" id="addTxnBtn">+ Add transaction</button><button class="btn secondary" id="exportQuick">Export Excel</button></div></div><div class="txn-filters"><div class="field"><label>Date</label><select id="txnDatePreset"><option value="thisMonth" selected>This month</option><option value="today">Today</option><option value="last7">Last 7 days</option><option value="last30">Last 30 days</option><option value="lastMonth">Last month</option><option value="thisYear">This year</option><option value="all">All time</option></select></div><div class="field"><label>Account</label><select id="txnAccountFilter"><option value="">All accounts</option></select></div><div class="field"><label>Category</label><select id="txnCategoryFilter"><option value="">All categories</option></select></div><div class="field"><label>Transaction type</label><select id="txnTypeFilter"><option value="">All types</option><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div><div class="field"><label>Description</label><input id="txnSearch" placeholder="Search description keyword"></div></div><div class="txn-filter-actions"><span id="txnResultCount" class="muted">Choose one or more filters to view transactions.</span><button class="btn secondary" id="clearTxnFilters">Clear filters</button></div><div id="allTable" class="table-wrap"><div class="empty">Your transactions will appear here after you apply a filter.</div></div></div></section>
  <section id="pending" class="section"><div class="panel"><div class="panel-head"><div><h2>Pending bank transactions</h2><div class="muted" style="font-size:12px">Bank SMS transactions wait here until you approve them.</div></div><button class="btn secondary" id="refreshPendingBtn">Refresh</button></div><div id="pendingList" class="pending-list"><div class="empty">Loading pending transactions…</div></div></div></section>
  <section id="accounts" class="section"><div class="panel"><div class="panel-head"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2>Accounts & wallets</h2><button class="small-btn" id="toggleAccountsBalances" onclick="toggleAccountsBalances()">◉ Show</button></div><button class="btn blue" id="addAccountBtn">+ Add account</button></div><div id="accountsList" class="accounts"></div><div class="notice">Opening balance is the balance before the first transaction you enter. For accurate balances, import statements from a clear starting date and avoid double-counting opening balances.</div></div></section>
- <section id="import" class="section"><div class="layout"><div class="panel"><h2>Import bank or wallet statements</h2><p class="muted" style="font-size:13px;line-height:1.5">Upload .xlsx, .xls or .csv. The importer tries to recognise common date, description, debit, credit and amount columns. Review the detected mapping before importing.</p><div class="field"><label>Choose account</label><select id="importAccount"></select></div><div class="field"><label>Statement file</label><input type="file" id="statementFile" accept=".xlsx,.xls,.csv"></div><div id="importPreview"></div><button class="btn blue" id="doImportBtn" disabled>Import transactions</button></div><div class="panel"><h2>Export your data</h2><p class="muted" style="font-size:13px;line-height:1.5">Download your transaction history for your own records or to move to another app.</p><div class="field"><label>Export scope</label><select id="exportScope"><option value="all">All transactions</option><option value="month">This month</option><option value="account">Selected account</option></select></div><div class="field"><label>Account (if selected)</label><select id="exportAccount"></select></div><div class="actions"><button class="btn blue" id="exportExcelBtn">Export Excel (.xlsx)</button><button class="btn secondary" id="exportCsvBtn">Export CSV</button></div><div class="notice">We recommend exporting a backup regularly. Export files contain sensitive financial information; store them safely.</div><button class="btn secondary" data-goto="rules" style="width:100%;margin-top:10px">Manage categories & rules</button></div></div></section>
+ <section id="import" class="section"><div class="layout"><div class="panel"><h2>Import bank or wallet statements</h2><p class="muted" style="font-size:13px;line-height:1.5">Upload .xlsx, .xls or .csv. The importer tries to recognise common date, description, debit, credit and amount columns. Review the detected mapping before importing.</p><div class="field"><label>Choose account</label><select id="importAccount"></select></div><div class="field"><label>Statement file</label><input type="file" id="statementFile" accept=".xlsx,.xls,.csv"></div><div id="importPreview"></div><button class="btn blue" id="doImportBtn" disabled>Import transactions</button></div><div class="panel"><h2>Export your data</h2><p class="muted" style="font-size:13px;line-height:1.5">Download your transaction history for your own records or to move to another app.</p><div class="field"><label>Export scope</label><select id="exportScope"><option value="all">All Accounts (Combined)</option><option value="month">This month</option><option value="account">Selected account</option></select></div><div class="field"><label>Account (if selected)</label><select id="exportAccount"></select></div><div class="actions"><button class="btn blue" id="exportExcelBtn">Export Excel (.xlsx)</button><button class="btn secondary" id="exportCsvBtn">Export CSV</button></div><div class="notice">We recommend exporting a backup regularly. Export files contain sensitive financial information; store them safely.</div><button class="btn secondary" data-goto="rules" style="width:100%;margin-top:10px">Manage categories & rules</button></div></div></section>
  <section id="rules" class="section"><div class="layout"><div class="panel"><div class="panel-head"><h2>Automatic categorisation rules</h2><button class="btn blue" id="addRuleBtn">+ Add rule</button></div><p class="muted" style="font-size:13px">If a transaction description contains a keyword, the app assigns the selected category. Rules run during import and when you add transactions.</p><div id="rulesList"></div></div><div class="panel"><h2>Built-in categories</h2><div id="categoryList" class="accounts"></div><div class="notice">Categorisation is performed on your device using editable keyword rules. No transaction details are sent to an AI provider.</div></div></div></section>
  <div class="footer">My Finance · Private personal finance tracker · NPR</div>
 </div>
@@ -1244,8 +1244,71 @@ $('statementFile').addEventListener('change', async e => {
   }
 });
 function exportRows(){let scope=$('exportScope').value,aid=$('exportAccount').value,rows=transactions;if(scope==='month')rows=rows.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7));if(scope==='account'){if(!aid){toast('Choose an account for export.');return []}rows=rows.filter(t=>t.account_id===aid)}return rows.map(t=>({Date:t.txn_date,Description:t.description,Account:accounts.find(a=>a.id===t.account_id)?.name||'',Type:t.txn_type,Category:t.category,Amount_NPR:Number(t.amount),Source:t.source||''}))}
-function exportExcel(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Transactions');let sums=accounts.map(a=>({Account:a.name,Type:a.kind,Opening_Balance_NPR:Number(a.opening_balance),Current_Balance_NPR:accountBalance(a)}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sums),'Accounts');XLSX.writeFile(wb,`my-finance-${today()}.xlsx`)}
-function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let ws=XLSX.utils.json_to_sheet(rows),csv=XLSX.utils.sheet_to_csv(ws),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`my-finance-${today()}.csv`;a.click();URL.revokeObjectURL(url)}
+function exportExcel(){
+  let rows=exportRows();
+  if(!rows.length){
+    toast('No transactions to export.');
+    return;
+  }
+
+  let scope=$('exportScope').value;
+  let aid=$('exportAccount').value;
+  let accountName=accounts.find(a=>a.id===aid)?.name||'Account';
+
+  let prefix=scope==='account'
+    ? accountName
+    : scope==='month'
+      ? 'This-Month'
+      : 'All-Accounts';
+
+  prefix=prefix.replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,'-');
+
+  let wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Transactions');
+
+  let sums=accounts.map(a=>({
+    Account:a.name,
+    Type:a.kind,
+    Opening_Balance_NPR:Number(a.opening_balance),
+    Current_Balance_NPR:accountBalance(a)
+  }));
+
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sums),'Accounts');
+
+  XLSX.writeFile(wb,`${prefix}-my-finance-${today()}.xlsx`);
+}
+
+function exportCsv(){
+  let rows=exportRows();
+  if(!rows.length){
+    toast('No transactions to export.');
+    return;
+  }
+
+  let scope=$('exportScope').value;
+  let aid=$('exportAccount').value;
+  let accountName=accounts.find(a=>a.id===aid)?.name||'Account';
+
+  let prefix=scope==='account'
+    ? accountName
+    : scope==='month'
+      ? 'This-Month'
+      : 'All-Accounts';
+
+  prefix=prefix.replace(/[\\/:*?"<>|]/g,'-').replace(/\s+/g,'-');
+
+  let ws=XLSX.utils.json_to_sheet(rows);
+  let csv=XLSX.utils.sheet_to_csv(ws);
+  let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a');
+
+  a.href=url;
+  a.download=`${prefix}-my-finance-${today()}.csv`;
+  a.click();
+
+  URL.revokeObjectURL(url);
+}
 async function saveRule(){let keyword=$('rKeyword').value.trim(),category=$('rCategory').value;if(!keyword){toast('Enter a keyword.');return}let {error}=await sb.from('category_rules').insert({user_id:user.id,keyword,category});if(error){toast(error.message);return}closeModal('ruleModal');$('rKeyword').value='';await loadData();toast('Rule added.')}
 async function deleteRule(id){let {error}=await sb.from('category_rules').delete().eq('id',id);if(error){toast(error.message);return}await loadData()}
 function switchTab(name){   document.querySelectorAll('.tab').forEach(b=>     b.classList.toggle('active',b.dataset.tab===name)   );    document.querySelectorAll('.section').forEach(s=>     s.classList.toggle('active',s.id===name)   );    window.scrollTo({top:0,left:0,behavior:'instant'}); }
