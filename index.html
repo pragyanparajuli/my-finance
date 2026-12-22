@@ -256,7 +256,7 @@ body:has(#rules.active) .hero {
 <div id="authView" class="auth">
  <div class="brand" style="margin-bottom:22px"><div class="logo">M</div><div><h1>My Finance</h1><small>Your money, clearly organised</small></div></div>
  <h2 id="authTitle">Welcome back</h2><p>Sign in to securely synchronise your accounts and transactions across your iPhone and computer.</p>
- <div class="field"><label>Select account</label><select id="authPerson"><option value="">Choose your name</option><option value="pragyanparajuli@gmail.com">Pragyan</option><option value="rijaldipina7@gmail.com">Dipina</option><option value="dhrubaprasadparajuli@gmail.com">Dhruba</option></select></div>
+ <div class="field"><label>Select account</label><select id="authPerson" onchange="document.getElementById('authEmail').value=this.value"><option value="">Choose your name</option><option value="pragyanparajuli@gmail.com">Pragyan</option><option value="rijaldipina7@gmail.com">Dipina</option><option value="dhrubaprasadparajuli@gmail.com">Dhruba</option></select></div>
  <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="Choose your name above" readonly></div>
  <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
  <button class="btn blue" style="width:100%" id="authButton">Sign in</button>
