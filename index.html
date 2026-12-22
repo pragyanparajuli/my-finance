@@ -299,7 +299,7 @@ body:has(#rules.active) .hero {
 <div id="txnModal" class="modal-back"><div class="modal"><h2>Add transaction</h2><div class="form-grid"><div class="field"><label>Date</label><input id="fDate" type="date"></div><div class="field"><label>Type</label><select id="fType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div></div><div class="field"><label>Description</label><input id="fDesc" placeholder="e.g. Grocery shopping"></div><div class="form-grid"><div class="field"><label>Amount (NPR)</label><input id="fAmount" type="number" min="0" step="0.01" placeholder="0.00"></div><div class="field"><label>Account</label><select id="fAccount"></select></div></div><div class="field hidden" id="transferTargetWrap"><label>Transfer to account</label><select id="fToAccount"></select></div><div class="field"><label>Category</label><select id="fCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="txnModal">Cancel</button><button class="btn blue" id="saveTxnBtn">Save transaction</button></div></div></div>
 <div id="accountModal" class="modal-back"><div class="modal"><h2>Add account</h2><div class="field"><label>Account name</label><input id="aName" placeholder="e.g. NIC Asia Savings"></div><div class="form-grid"><div class="field"><label>Type</label><select id="aKind"><option>Bank</option><option>Wallet</option><option>Cash</option><option>Credit card</option><option>Loan</option><option>Office</option><option>Other</option></select></div><div class="field"><label>Opening balance (NPR)</label><input id="aBalance" type="number" step="0.01" value="0"></div></div><div class="account-picture-editor"><div id="accountImagePreview" class="account-image-preview"><span>＋</span></div><div class="account-picture-controls"><label class="picture-upload-label" for="aImageFile">Choose picture</label><input id="aImageFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="small-btn hidden" type="button" id="removeAccountImageBtn">Remove picture</button><small>Square images look best · JPG, PNG or WebP · Max 2 MB</small></div></div><div class="field"><label>Card colour</label><select id="aColor"><option value="#526cf5">Indigo</option><option value="#15966b">Emerald</option><option value="#e28b42">Amber</option><option value="#a16be0">Violet</option><option value="#df6474">Rose</option><option value="#2999b8">Ocean</option><option value="#34445f">Slate</option><option value="#bb8c36">Gold</option></select></div><div class="modal-foot"><button class="btn secondary" data-close="accountModal">Cancel</button><button class="btn blue" id="saveAccountBtn">Save account</button></div></div></div>
 <div id="ruleModal" class="modal-back"><div class="modal"><h2>Add categorisation rule</h2><div class="field"><label>Description contains</label><input id="rKeyword" placeholder="e.g. daraz"></div><div class="field"><label>Assign category</label><select id="rCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="ruleModal">Cancel</button><button class="btn blue" id="saveRuleBtn">Save rule</button></div></div></div>
-<div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
+<div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="field"><label>Account</label><select id="pAccount"></select></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
  
 <section id="recurring" class="section">
  <div class="section-head"><div><h2>Automatic transactions</h2><p class="muted">Create transactions on a regular schedule, even when the app is closed.</p></div><button class="btn blue" id="addRecurringBtn">+ Add recurring</button></div>
@@ -787,11 +787,14 @@ function openPendingEdit(id) {
   editingPendingId = id;
   $('pDate').value = t.txn_date || today();
   $('pDesc').value = t.description || '';
-  $('pType').value = t.txn_type === 'income' ? 'income' : 'expense';
+  fillSelect('pAccount', accounts.map(a => ({value:a.id,label:a.name})));
+  $('pAccount').value = t.account_id || '';
+  $('pType').value = ['expense','income','transfer'].includes(t.txn_type) ? t.txn_type : (Number(t.amount) >= 0 ? 'income' : 'expense');
   $('pAmount').value = Math.abs(Number(t.amount || 0));
-  const categories = $('pType').value === 'income' ? getIncomeCategories() : getExpenseCategories();
+  const type = $('pType').value;
+  const categories = type === 'income' ? getIncomeCategories() : type === 'transfer' ? ['Transfer'] : getExpenseCategories();
   fillSelect('pCategory', categories.map(c => ({ value:c, label:c })));
-  $('pCategory').value = t.category || 'Others';
+  $('pCategory').value = type === 'transfer' ? 'Transfer' : (t.category || 'Others');
   showModal('pendingEditModal');
 }
 
@@ -800,15 +803,19 @@ async function savePendingEdit() {
   const description = $('pDesc').value.trim();
   const amountValue = Number($('pAmount').value);
   const type = $('pType').value;
-  const category = $('pCategory').value;
-  if (!editingPendingId || !date || !description || !(amountValue > 0)) {
-    toast('Enter a valid date, description and amount.');
+  const account_id = $('pAccount').value;
+  const category = type === 'transfer' ? 'Transfer' : $('pCategory').value;
+  const original = pendingInbox.find(x => x.id === editingPendingId);
+  if (!editingPendingId || !date || !description || !(amountValue > 0) || !account_id) {
+    toast('Enter a valid date, description, amount and account.');
     return;
   }
+  const signedAmount = type === 'income' ? amountValue : type === 'expense' ? -amountValue : (Number(original?.amount || 0) >= 0 ? amountValue : -amountValue);
   const { error } = await sb.from('pending_transactions').update({
     txn_date: date,
     description,
-    amount: type === 'income' ? amountValue : -amountValue,
+    account_id,
+    amount: signedAmount,
     txn_type: type,
     category
   }).eq('id', editingPendingId).eq('user_id', user.id).eq('status', 'pending');
@@ -1495,7 +1502,7 @@ function wire(){
     'fCategory',
     categories.map(c => ({value:c,label:c}))
   );
-};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{   ['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{     if($(id))$(id).value='';   });   $('txnDatePreset').value='thisMonth';   filterTransactions(); };  $('insightPeriod').onchange=()=>{   const value=$('insightPeriod').value;   $('cashflowPeriodLabel').textContent=value==='all'?'ALL':`${value}M`;   renderFinanceCharts(); };$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?getIncomeCategories():getExpenseCategories();fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
+};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{   ['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{     if($(id))$(id).value='';   });   $('txnDatePreset').value='thisMonth';   filterTransactions(); };  $('insightPeriod').onchange=()=>{   const value=$('insightPeriod').value;   $('cashflowPeriodLabel').textContent=value==='all'?'ALL':`${value}M`;   renderFinanceCharts(); };$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const type=$('pType').value;const cats=type==='income'?getIncomeCategories():type==='transfer'?['Transfer']:getExpenseCategories();fillSelect('pCategory',cats.map(c=>({value:c,label:c})));if(type==='transfer')$('pCategory').value='Transfer';};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
 async function boot(){
   wire();
 
