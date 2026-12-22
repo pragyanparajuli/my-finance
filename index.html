@@ -335,11 +335,66 @@ const INCOME_CATEGORIES = [
   'Dividend'
 ];
 
-const CATEGORIES = [
-  ...EXPENSE_CATEGORIES,
-  ...INCOME_CATEGORIES,
-  'Transfer'
+// Father's categories are selected only when his own account signs in.
+const FATHER_USER_ID = 'ddaddf74-a071-4bc0-8203-dc3b247d4f6a';
+
+const FATHER_EXPENSE_CATEGORIES = [
+  'Auto And Transport',
+  'Bills And Utilities',
+  'Education',
+  'Electricity Bill',
+  'Entertainment',
+  'Food And Dining',
+  'Gas And Fuel',
+  'Gifts And Donations',
+  'Groceries',
+  'Health And Fitness',
+  'Home Interior Works',
+  'Insurance',
+  'Investments',
+  'Loans',
+  'Ornaments And Jewelleries',
+  'Others',
+  'Pragyan’s wedding',
+  'Sanitary Wares And Fittings',
+  'Shopping',
+  'Steel Structure Expenses',
+  'Subscriptions',
+  'Taxes',
+  'Travel',
+  'Water Bill'
 ];
+
+const FATHER_INCOME_CATEGORIES = [
+  'Bank Interest',
+  'Bonus',
+  'Business',
+  'Dividend',
+  'Others',
+  'Rent'
+];
+
+function getExpenseCategories() {
+  const list = user?.id === FATHER_USER_ID
+    ? FATHER_EXPENSE_CATEGORIES
+    : EXPENSE_CATEGORIES;
+  return [...list].sort((a, b) => a.localeCompare(b));
+}
+
+function getIncomeCategories() {
+  const list = user?.id === FATHER_USER_ID
+    ? FATHER_INCOME_CATEGORIES
+    : INCOME_CATEGORIES;
+  return [...list].sort((a, b) => a.localeCompare(b));
+}
+
+function getAllCategories() {
+  return [...new Set([
+    ...getExpenseCategories(),
+    ...getIncomeCategories(),
+    'Transfer'
+  ])].sort((a, b) => a.localeCompare(b));
+}
 
 const DEFAULT_RULES = [
   ['daraz', 'Shopping'],
@@ -391,21 +446,23 @@ function setSync(s){$('syncStatus').textContent=s}
 
 function autoCategory(desc, bankType = '', txnType = 'expense') {
   const d = (String(desc || '') + ' ' + String(bankType || '')).toLowerCase();
+  const allowed = txnType === 'income'
+    ? getIncomeCategories()
+    : getExpenseCategories();
 
-  // User-created rules have priority.
+  // User-created rules have priority, but only if valid for this user's list.
   for (const r of rules) {
-    if (d.includes(String(r.keyword).toLowerCase())) {
+    if (d.includes(String(r.keyword).toLowerCase()) && allowed.includes(r.category)) {
       return r.category;
     }
   }
 
-  // Built-in rules.
+  // Built-in rules are also limited to the active user's categories.
   for (const [keyword, category] of DEFAULT_RULES) {
-    if (d.includes(keyword)) return category;
+    if (d.includes(keyword) && allowed.includes(category)) return category;
   }
 
-  // Direction-specific fallbacks.
-  return txnType === 'income' ? 'Others' : 'Others';
+  return allowed.includes('Others') ? 'Others' : (allowed[0] || 'Others');
 }
 function fillSelect(id,items,first){let el=$(id);if(!el)return;let old=el.value;el.innerHTML=(first||'')+items.map(x=>`<option value="${esc(x.value)}">${esc(x.label)}</option>`).join('');if([...el.options].some(o=>o.value===old))el.value=old}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -444,22 +501,22 @@ function updateBalanceToggleLabels(){
   });
 }
 function render(){let m=monthTx().filter(t=>t.txn_type!=='transfer'&&!isOfficeTxn(t)), inc=m.filter(t=>t.amount>0).reduce((s,t)=>s+Number(t.amount),0), exp=-m.filter(t=>t.amount<0).reduce((s,t)=>s+Number(t.amount),0), net=inc-exp, total=accounts.reduce((s,a)=>s+accountBalance(a),0);$('totalBalance').textContent=window.totalBalanceVisible?npr(total):'••••••';updateBalanceToggleLabels();$('monthIncome').textContent=npr(inc);$('monthExpense').textContent=npr(exp);
-let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('txnCategoryFilter',CATEGORIES.map(c=>({value:c,label:c})),'<option value="">All categories</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');const selectedType = $('fType').value;
+let ac=accounts.map(a=>({value:a.id,label:a.name}));fillSelect('txnAccountFilter',ac,'<option value="">All accounts</option>');fillSelect('importAccount',ac,'<option value="">Choose an account…</option>');fillSelect('txnCategoryFilter',getAllCategories().map(c=>({value:c,label:c})),'<option value="">All categories</option>');fillSelect('exportAccount',ac,'<option value="">Choose an account…</option>');fillSelect('fAccount',ac,'');fillSelect('fToAccount',ac,'<option value="">Choose destination…</option>');const selectedType = $('fType').value;
 const availableCategories = selectedType === 'income'
-  ? INCOME_CATEGORIES
+  ? getIncomeCategories()
   : selectedType === 'transfer'
     ? ['Transfer']
-    : EXPENSE_CATEGORIES;
+    : getExpenseCategories();
 
 fillSelect(
   'fCategory',
   availableCategories.map(c => ({value:c,label:c}))
-);fillSelect('rCategory',CATEGORIES.map(c=>({value:c,label:c})));
+);fillSelect('rCategory',getAllCategories().map(c=>({value:c,label:c})));
 const accountPicture=a=>a.image_path?`<img src="${esc(accountImageUrl(a))}" alt="${esc(a.name)} account picture">`:`<span class="account-image-placeholder">＋</span>`;
 const accountCard=a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${window.overviewBalancesVisible?npr(accountBalance(a)):'••••••'}</div><div class="account-card-foot"><small>Opening ${npr(a.opening_balance)}</small><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button></div></div>`;
 $('overviewAccounts').innerHTML=accounts.length?accounts.map(accountCard).join(''):'<div class="empty">Add your first account to get started.</div>';
 $('accountsList').innerHTML=accounts.length?accounts.map(a=>`<div class="account-card" style="--account-color:${esc(a.color||'#526cf5')}"><div class="account-card-head"><span class="account-icon">${accountPicture(a)}</span><div style="min-width:0"><div class="account-card-name">${esc(a.name)}</div><div class="account-card-kind">${esc(a.kind)}</div></div></div><div class="account-card-balance">${window.accountsBalancesVisible?npr(accountBalance(a)):'••••••'}</div><div class="account-card-foot"><small>Opening ${window.accountsBalancesVisible?npr(a.opening_balance):'••••••'}</small><span><button class="small-btn" onclick="editAccountStyle('${a.id}')">Customize</button><button class="small-btn" onclick="deleteAccount('${a.id}')">Delete</button></span></div></div>`).join(''):'<div class="empty">No accounts yet.</div>';
-let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date))).slice(0,6);$('recentTable').innerHTML=tableHtml(recent);filterTransactions();renderRules();$('categoryList').innerHTML=CATEGORIES.map(c=>`<div class="account"><div class="a-name">Category</div><strong style="font-size:14px">${esc(c)}</strong></div>`).join('');renderFinanceCharts();}
+let recent=[...transactions].sort((a,b)=>String(b.txn_date).localeCompare(String(a.txn_date))).slice(0,6);$('recentTable').innerHTML=tableHtml(recent);filterTransactions();renderRules();$('categoryList').innerHTML=getAllCategories().map(c=>`<div class="account"><div class="a-name">Category</div><strong style="font-size:14px">${esc(c)}</strong></div>`).join('');renderFinanceCharts();}
 function chartPalette(){return ['#6178ff','#19a77a','#f2a65a','#9b7cf6','#e46d87','#43a6c5','#8b9aaf','#d2b04c','#5d8d73','#bd7cce','#7b87a8'];}
 function monthBuckets(){
   const out=[];
@@ -604,7 +661,7 @@ if(periodLabel){
   renderLegend('incomeLegend',incomes,palette);
 }
 function tableHtml(rows){if(!rows.length)return '<div class="empty">No transactions yet. Add one or import a statement.</div>';return `<div class="table-wrap"><table><thead><tr><th>Date</th><th>Description</th><th>Account</th><th>Category</th><th class="amount">Amount</th><th></th></tr></thead><tbody>${rows.map(t=>{let a=accounts.find(a=>a.id===t.account_id);return `<tr><td>${esc(t.txn_date)}</td><td>${esc(t.description)}</td><td>${esc(a?.name||'—')}</td><td><span class="tag">${esc(t.category||'Other')}</span></td><td class="amount" style="color:${t.amount>=0?'var(--green)':'var(--red)'}">${t.amount>0?'+':''}${npr(t.amount)}</td><td class="txn-action-cell"><details class="txn-menu"><summary aria-label="Transaction options">•••</summary><div class="txn-menu-items"><button onclick="editTransaction('${t.id}')">Edit</button><button class="delete-option" onclick="deleteTransaction('${t.id}')">Delete</button></div></details></td></tr>`}).join('')}</tbody></table></div>`}
-function editTransaction(id){document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false);const t=transactions.find(x=>x.id===id);if(!t)return;if(t.txn_type==='transfer'){toast('Transfers cannot be edited here because both account entries must stay matched.');return}if(!accounts.some(a=>a.id===t.account_id)){toast('The transaction account is unavailable.');return}$('fType').querySelector('option[value="transfer"]').disabled=true;$('fDate').value=t.txn_date;$('fDesc').value=t.description;$('fAmount').value=Math.abs(Number(t.amount));$('fType').value=t.txn_type;$('fAccount').value=t.account_id;$('transferTargetWrap').classList.add('hidden');const cats=t.txn_type==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('fCategory',cats.map(c=>({value:c,label:c})));$('fCategory').value=t.category||'Others';$('txnModal').dataset.editId=id;$('txnModal').querySelector('h2').textContent='Edit transaction';$('saveTxnBtn').textContent='Save changes';showModal('txnModal')}
+function editTransaction(id){document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false);const t=transactions.find(x=>x.id===id);if(!t)return;if(t.txn_type==='transfer'){toast('Transfers cannot be edited here because both account entries must stay matched.');return}if(!accounts.some(a=>a.id===t.account_id)){toast('The transaction account is unavailable.');return}$('fType').querySelector('option[value="transfer"]').disabled=true;$('fDate').value=t.txn_date;$('fDesc').value=t.description;$('fAmount').value=Math.abs(Number(t.amount));$('fType').value=t.txn_type;$('fAccount').value=t.account_id;$('transferTargetWrap').classList.add('hidden');const cats=t.txn_type==='income'?getIncomeCategories():getExpenseCategories();fillSelect('fCategory',cats.map(c=>({value:c,label:c})));$('fCategory').value=t.category||'Others';$('txnModal').dataset.editId=id;$('txnModal').querySelector('h2').textContent='Edit transaction';$('saveTxnBtn').textContent='Save changes';showModal('txnModal')}
 async function deleteTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;let ids=[id];if(t.txn_type==='transfer'){const opposite=transactions.filter(x=>x.id!==id&&x.txn_type==='transfer'&&x.txn_date===t.txn_date&&x.account_id!==t.account_id&&Math.abs(Number(x.amount))===Math.abs(Number(t.amount))&&Number(x.amount)===-Number(t.amount));const matches=opposite.filter(x=>{if(t.external_id&&x.external_id)return t.external_id.replace('|cash-transfer','')===x.external_id.replace('|cash-transfer','');const ta=accounts.find(a=>a.id===t.account_id),xa=accounts.find(a=>a.id===x.account_id);return t.description===x.description||(t.description.startsWith('Transfer to '+(xa?.name||'')+': ')&&x.description.startsWith('Transfer from '+(ta?.name||'')+': '))});if(matches.length!==1){toast('Could not safely identify the matching transfer entry. No rows were deleted.');return}ids.push(matches[0].id)}if(!confirm(t.txn_type==='transfer'?'Delete this transfer from both accounts?':'Delete this transaction permanently?'))return;const {error}=await sb.from('transactions').delete().eq('user_id',user.id).in('id',ids);if(error){toast('Could not delete: '+error.message);return}await loadData();toast(t.txn_type==='transfer'?'Transfer deleted from both accounts.':'Transaction deleted.')}
 function localDateString(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function datePresetBounds(preset){
@@ -695,7 +752,7 @@ function openPendingEdit(id) {
   $('pDesc').value = t.description || '';
   $('pType').value = t.txn_type === 'income' ? 'income' : 'expense';
   $('pAmount').value = Math.abs(Number(t.amount || 0));
-  const categories = $('pType').value === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categories = $('pType').value === 'income' ? getIncomeCategories() : getExpenseCategories();
   fillSelect('pCategory', categories.map(c => ({ value:c, label:c })));
   $('pCategory').value = t.category || 'Others';
   showModal('pendingEditModal');
@@ -928,42 +985,36 @@ function parseDate(v){
   
 function mapBankCategory(bankType, txnType) {
   const key = String(bankType || '').trim().toLowerCase();
+  if (!key) return null;
 
-  const common = {
-    'investments': 'Investments',
-    'petty cash income': 'Petty Cash Income',
-    'petty cash expense': 'Petty Cash Expenses',
-    'petty cash expenses': 'Petty Cash Expenses',
-    'entertainment': 'Entertainment',
-    'health and fitness': 'Health And Fitness',
-    'fuel allowances': 'Gas And Fuel',
-    'groceries': 'Groceries',
-    'gifts and donations': 'Gifts And Donations',
-    'bills and utilities': 'Bills And Utilities',
-    'travel': 'Travel',
-    'taxes': 'Taxes',
-    'auto and transport': 'Auto And Transport',
-    'insurance': 'Insurance',
-    'shopping': 'Shopping',
-    'food and dining': 'Food And Dining',
-    'education': 'Education',
-    'subscriptions': 'Subscriptions',
-    'our wedding': 'Our Wedding',
-    'plants': 'Plants',
-    'jewelry raw materials': 'Jewelry Raw Materials',
-    'bank interest': 'Bank Interest',
-    'business': 'Business',
-    'bonus': 'Bonus',
-    'payroll': 'Payroll',
-    'dividend': 'Dividend',
-    'others': 'Others'
-  };
+  if (key === 'moving') return 'Transfer';
 
   if (key === 'loan' || key === 'loans') {
     return txnType === 'income' ? 'Others' : 'Loans';
   }
 
-  return common[key] || null;
+  const available = txnType === 'income'
+    ? getIncomeCategories()
+    : getExpenseCategories();
+
+  const match = available.find(category =>
+    category.toLowerCase() === key
+  );
+
+  if (match) return match;
+
+  const common = {
+    'petty cash income': 'Petty Cash Income',
+    'petty cash expense': 'Petty Cash Expenses',
+    'petty cash expenses': 'Petty Cash Expenses',
+    'fuel allowances': 'Gas And Fuel',
+    'jewelry raw materials': 'Jewelry Raw Materials',
+    'bank interest': 'Bank Interest',
+    'payroll': 'Payroll'
+  };
+
+  const mapped = common[key];
+  return mapped && available.includes(mapped) ? mapped : null;
 }
 
 function parseStatement(rows) {
@@ -998,7 +1049,7 @@ function parseStatement(rows) {
     return Number(s) || 0;
   }
 
-  return rows.slice(1).map(r => {
+  return rows.slice(1).map((r, sourceRowIndex) => {
     const date = parseDate(r[di]);
     const description = String(r[de] || '').trim();
     const bankType = ti >= 0 ? String(r[ti] || '').trim() : '';
@@ -1035,7 +1086,8 @@ const category = isMoving || isUnmatched
       description,
       amount,
       txn_type: finalType,
-      category
+      category,
+      source_row: sourceRowIndex + 2
     };
   }).filter(Boolean);
 }
@@ -1087,7 +1139,6 @@ async function doImport() {
 
     const rows = [];
     const matchedExistingIds = new Set();
-    const baseIdCounts = new Map();
 
     function sameTransaction(existing, incoming) {
       const oldDate = new Date(String(existing.txn_date).slice(0, 10) + 'T00:00:00Z');
@@ -1136,10 +1187,9 @@ async function doImport() {
         String(t.description || '').trim().toLowerCase()
       ].join('|');
 
-      const occurrence = (baseIdCounts.get(baseId) || 0) + 1;
-      baseIdCounts.set(baseId, occurrence);
-
-      const uniqueId = baseId + '|occurrence-' + occurrence;
+      // The original spreadsheet row makes identical same-day transactions
+      // distinct within one upsert batch while remaining stable on re-import.
+      const uniqueId = baseId + '|statement-row-' + t.source_row;
 
       if (t.isCashTransfer) {
         rows.push({
@@ -1166,7 +1216,7 @@ async function doImport() {
           external_id: uniqueId + '|cash-transfer'
         });
       } else {
-        const { isCashTransfer, ...transaction } = t;
+        const { isCashTransfer, source_row, ...transaction } = t;
 
         rows.push({
           ...transaction,
@@ -1290,16 +1340,16 @@ function wire(){
   );
 
   const categories = $('fType').value === 'income'
-    ? INCOME_CATEGORIES
+    ? getIncomeCategories()
     : $('fType').value === 'transfer'
       ? ['Transfer']
-      : EXPENSE_CATEGORIES;
+      : getExpenseCategories();
 
   fillSelect(
     'fCategory',
     categories.map(c => ({value:c,label:c}))
   );
-};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{   ['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{     if($(id))$(id).value='';   });   $('txnDatePreset').value='thisMonth';   filterTransactions(); };  $('insightPeriod').onchange=()=>{   const value=$('insightPeriod').value;   $('cashflowPeriodLabel').textContent=value==='all'?'ALL':`${value}M`;   renderFinanceCharts(); };$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
+};$('addAccountBtn').onclick=()=>{delete $('accountModal').dataset.editId;$('accountModal').querySelector('h2').textContent='Add account';$('saveAccountBtn').textContent='Save account';$('saveAccountBtn').disabled=false;$('aName').disabled=false;$('aKind').disabled=false;$('aBalance').disabled=false;$('aName').value='';$('aBalance').value='0';$('aColor').value='#526cf5';resetAccountImageEditor('');showModal('accountModal')};$('addRuleBtn').onclick=()=>showModal('ruleModal');$('saveAccountBtn').onclick=saveAccount;$('saveTxnBtn').onclick=saveTxn;$('saveRuleBtn').onclick=saveRule;$('doImportBtn').onclick=doImport;$('exportExcelBtn').onclick=exportExcel;$('exportCsvBtn').onclick=exportCsv;$('exportQuick').onclick=exportExcel;['txnDatePreset','txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{const el=$(id);if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',filterTransactions)});$('clearTxnFilters').onclick=()=>{   ['txnSearch','txnAccountFilter','txnTypeFilter','txnCategoryFilter'].forEach(id=>{     if($(id))$(id).value='';   });   $('txnDatePreset').value='thisMonth';   filterTransactions(); };  $('insightPeriod').onchange=()=>{   const value=$('insightPeriod').value;   $('cashflowPeriodLabel').textContent=value==='all'?'ALL':`${value}M`;   renderFinanceCharts(); };$('refreshPendingBtn').onclick=loadPendingInbox;$('savePendingEditBtn').onclick=savePendingEdit;$('pType').onchange=()=>{const cats=$('pType').value==='income'?getIncomeCategories():getExpenseCategories();fillSelect('pCategory',cats.map(c=>({value:c,label:c})));};document.addEventListener('click',e=>{if(!e.target.closest('.txn-menu'))document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.txn-menu[open]').forEach(menu=>menu.open=false)});}
 async function boot(){wire();if(!configured()){$('authView').classList.remove('hidden');$('authTitle').textContent='Set up your free app';$('authButton').textContent='Setup instructions';$('authButton').onclick=()=>toast('Open README.md and follow the Supabase setup steps, then add your project URL and anon key in index.html.');return}sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);let {data:{session}}=await sb.auth.getSession();if(session){user=session.user;await enterApp()}sb.auth.onAuthStateChange(async(event,session)=>{if(event==='SIGNED_IN'&&session){user=session.user;await enterApp()}})}
 boot();
 </script></body></html>
