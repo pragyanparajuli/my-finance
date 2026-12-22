@@ -940,10 +940,23 @@ async function authAction(){
 }
 async function sendPasswordReset(){
   const email=$('authEmail').value.trim();
-  if(!email){toast('Choose your name first.');return}
-  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+window.location.pathname});
-  if(error){toast('Could not send reset email: '+error.message);return}
-  toast('Password reset link sent. Check the selected account email.');
+
+  if(!email){
+    toast('Choose your name first.');
+    return;
+  }
+
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email,{
+      redirectTo:window.location.origin+window.location.pathname
+    });
+
+    if(error) throw error;
+
+    toast('Password reset link sent. Check your email.');
+  }catch(error){
+    toast('Could not send reset email: '+error.message);
+  }
 }
 async function saveRecoveredPassword(){
   const password=$('newPassword').value;
