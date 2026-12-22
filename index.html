@@ -1050,10 +1050,10 @@ async function doImport() {
 
   if (!pendingRows.length) return;
 
-  $('doImportBtn').disabled = true;
+  const btn = $('doImportBtn');
+  btn.disabled = true;
 
   try {
-    // Load existing transactions for this account.
     const { data: existingRows, error: existingError } = await sb
       .from('transactions')
       .select('id,txn_date,amount,description,txn_type,source')
@@ -1061,53 +1061,66 @@ async function doImport() {
       .eq('account_id', account_id);
 
     if (existingError) throw existingError;
-    // Find the existing Cash account.
-    const { data: cashAccount, error: cashError } = await sb
-      .from('accounts')
-      .select('id')
-      .eq('user_id', user.id)
-      .ilike('name', 'Cash')
-      .maybeSingle();
-
-    if (cashError) throw cashError;
 
     const needsCash = pendingRows.some(t => t.isCashTransfer);
+    let cashAccount = null;
 
-    if (needsCash && !cashAccount) {
-      throw Error('Cash account not found. Please create an account named Cash.');
-    }
+    if (needsCash) {
+      const { data, error } = await sb
+        .from('accounts')
+        .select('id')
+        .eq('user_id', user.id)
+        .ilike('name', 'Cash')
+        .maybeSingle();
 
-    if (needsCash && cashAccount.id === account_id) {
-      throw Error('Please select your bank account, not the Cash account, for this statement.');
+      if (error) throw error;
+      cashAccount = data;
+
+      if (!cashAccount) {
+        throw Error('Cash account not found. Please create an account named Cash.');
+      }
+
+      if (cashAccount.id === account_id) {
+        throw Error('Please select your bank account, not the Cash account, for this statement.');
+      }
     }
 
     const rows = [];
     const matchedExistingIds = new Set();
+    const baseIdCounts = new Map();
 
     function sameTransaction(existing, incoming) {
-      const oldDate = new Date(String(existing.txn_date).slice(0,10) + 'T00:00:00Z');
-      const newDate = new Date(String(incoming.txn_date).slice(0,10) + 'T00:00:00Z');
+      const oldDate = new Date(String(existing.txn_date).slice(0, 10) + 'T00:00:00Z');
+      const newDate = new Date(String(incoming.txn_date).slice(0, 10) + 'T00:00:00Z');
 
       if (isNaN(oldDate) || isNaN(newDate)) return false;
 
       const dayDifference = Math.abs(oldDate - newDate) / 86400000;
 
-      const oldDescription = String(existing.description || '').trim().toLowerCase().replace(/\s+/g,' ');
-      const newDescription = String(incoming.description || '').trim().toLowerCase().replace(/\s+/g,' ');
+      const oldDescription = String(existing.description || '')
+        .trim().toLowerCase().replace(/\s+/g, ' ');
+      const newDescription = String(incoming.description || '')
+        .trim().toLowerCase().replace(/\s+/g, ' ');
 
       return dayDifference <= 1 &&
         oldDescription === newDescription &&
         Math.abs(Number(existing.amount) - Number(incoming.amount)) < 0.005 &&
-        String(existing.txn_type || '').toLowerCase() === String(incoming.txn_type || '').toLowerCase();
+        String(existing.txn_type || '').toLowerCase() ===
+          String(incoming.txn_type || '').toLowerCase();
     }
+
     for (const t of pendingRows) {
-        const duplicate = (existingRows || [])
+      const duplicate = (existingRows || [])
         .filter(old => !matchedExistingIds.has(String(old.id)))
-        .filter(old => Boolean(old.source)) 
+        .filter(old => Boolean(old.source))
         .filter(old => sameTransaction(old, t))
         .sort((a, b) => {
-          const da = Math.abs(new Date(a.txn_date) - new Date(t.txn_date));
-          const db = Math.abs(new Date(b.txn_date) - new Date(t.txn_date));
+          const da = Math.abs(
+            new Date(a.txn_date) - new Date(t.txn_date)
+          );
+          const db = Math.abs(
+            new Date(b.txn_date) - new Date(t.txn_date)
+          );
           return da - db;
         })[0];
 
@@ -1115,15 +1128,20 @@ async function doImport() {
         matchedExistingIds.add(String(duplicate.id));
         continue;
       }
+
       const baseId = [
         account_id,
         t.txn_date,
-        t.amount,
-        t.description.toLowerCase()
+        Number(t.amount).toFixed(2),
+        String(t.description || '').trim().toLowerCase()
       ].join('|');
 
+      const occurrence = (baseIdCounts.get(baseId) || 0) + 1;
+      baseIdCounts.set(baseId, occurrence);
+
+      const uniqueId = baseId + '|occurrence-' + occurrence;
+
       if (t.isCashTransfer) {
-        // Bank account: money goes out.
         rows.push({
           user_id: user.id,
           account_id,
@@ -1133,10 +1151,9 @@ async function doImport() {
           txn_type: 'transfer',
           category: 'Transfer',
           source: pendingFileName,
-          external_id: baseId
+          external_id: uniqueId
         });
 
-        // Cash account: the same money comes in.
         rows.push({
           user_id: user.id,
           account_id: cashAccount.id,
@@ -1146,7 +1163,7 @@ async function doImport() {
           txn_type: 'transfer',
           category: 'Transfer',
           source: pendingFileName,
-          external_id: baseId + '|cash-transfer'
+          external_id: uniqueId + '|cash-transfer'
         });
       } else {
         const { isCashTransfer, ...transaction } = t;
@@ -1156,22 +1173,26 @@ async function doImport() {
           user_id: user.id,
           account_id,
           source: pendingFileName,
-          external_id: baseId
+          external_id: uniqueId
         });
       }
     }
 
-    // Upsert updates previously imported transactions too.
-    const { data, error } = await sb
-      .from('transactions')
-      .upsert(rows, {
-        onConflict: 'user_id,external_id'
-      })
-      .select('id');
+    let data = [];
 
-    if (error) throw error;
+    if (rows.length) {
+      const result = await sb
+        .from('transactions')
+        .upsert(rows, {
+          onConflict: 'user_id,external_id'
+        })
+        .select('id');
 
-    const count = data?.length ?? 0;
+      if (result.error) throw result.error;
+      data = result.data || [];
+    }
+
+    const count = data.length;
 
     pendingRows = [];
     $('statementFile').value = '';
@@ -1179,29 +1200,38 @@ async function doImport() {
 
     await loadData();
 
-    toast(`${count} transaction records imported or updated.`);
+    toast(
+      count
+        ? `${count} transaction records imported or updated.`
+        : 'These transactions were already imported. No duplicates added.'
+    );
+
   } catch (err) {
+    console.error('Import failed:', err);
     toast('Import failed: ' + err.message);
-    $('doImportBtn').disabled = false;
+  } finally {
+    btn.disabled = !pendingRows.length;
   }
 }
 
-$('statementFile').addEventListener('change', async e => {
+async function handleStatementFileChange(e) {
   pendingRows = [];
   $('doImportBtn').disabled = true;
   $('importPreview').innerHTML = '';
 
-  const f = e.target.files[0];
+  const f = e.target.files && e.target.files[0];
   if (!f) return;
 
   try {
     const data = await f.arrayBuffer();
+
     const wb = XLSX.read(data, {
       type: 'array',
       cellDates: true
     });
 
     const ws = wb.Sheets[wb.SheetNames[0]];
+
     const rows = XLSX.utils.sheet_to_json(ws, {
       header: 1,
       defval: ''
@@ -1211,27 +1241,27 @@ $('statementFile').addEventListener('change', async e => {
     pendingFileName = f.name;
 
     $('importPreview').innerHTML = `
-  <div class="notice">
-    <b>${pendingRows.length} transactions detected</b>
-    <br><br>
-    <b>Sample transactions:</b>
-    <div style="margin-top:8px">
-      ${pendingRows.slice(0,5).map(x => `
-        <div style="padding:8px 0;border-bottom:1px solid #ddd">
-          <b>${esc(x.txn_date)}</b> · ${esc(x.description)}
-          <br>
-          ${npr(x.amount)} · ${esc(x.category)}
-          · <b>${esc(x.txn_type.toUpperCase())}</b>
+      <div class="notice">
+        <b>${pendingRows.length} transactions detected</b>
+        <br><br>
+        <b>Sample transactions:</b>
+        <div style="margin-top:8px">
+          ${pendingRows.slice(0, 5).map(x => `
+            <div style="padding:8px 0;border-bottom:1px solid #ddd">
+              <b>${esc(x.txn_date)}</b> · ${esc(x.description)}
+              <br>
+              ${npr(x.amount)} · ${esc(x.category)}
+              · <b>${esc(x.txn_type.toUpperCase())}</b>
+            </div>
+          `).join('')}
         </div>
-      `).join('')}
-    </div>
-    <br>
-    Check the account selection before importing.
-    Categorisation is automatic and can be edited later.
-  </div>
-`;
+        <br>
+        Check the account selection before importing.
+        Categorisation is automatic and can be edited later.
+      </div>
+    `;
 
-    $('doImportBtn').disabled = !pendingRows.length;
+    $('doImportBtn').disabled = pendingRows.length === 0;
 
   } catch (err) {
     console.error('Statement import error:', err);
@@ -1241,15 +1271,19 @@ $('statementFile').addEventListener('change', async e => {
         ${esc(err.message)}
       </div>
     `;
+
+    $('doImportBtn').disabled = true;
   }
-});
+}
 function exportRows(){let scope=$('exportScope').value,aid=$('exportAccount').value,rows=transactions;if(scope==='month')rows=rows.filter(t=>String(t.txn_date).slice(0,7)===today().slice(0,7));if(scope==='account'){if(!aid){toast('Choose an account for export.');return []}rows=rows.filter(t=>t.account_id===aid)}return rows.map(t=>({Date:t.txn_date,Description:t.description,Account:accounts.find(a=>a.id===t.account_id)?.name||'',Type:t.txn_type,Category:t.category,Amount_NPR:Number(t.amount),Source:t.source||''}))}
 function exportExcel(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),'Transactions');let sums=accounts.map(a=>({Account:a.name,Type:a.kind,Opening_Balance_NPR:Number(a.opening_balance),Current_Balance_NPR:accountBalance(a)}));XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(sums),'Accounts');XLSX.writeFile(wb,`my-finance-${today()}.xlsx`)}
 function exportCsv(){let rows=exportRows();if(!rows.length){toast('No transactions to export.');return}let ws=XLSX.utils.json_to_sheet(rows),csv=XLSX.utils.sheet_to_csv(ws),blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`my-finance-${today()}.csv`;a.click();URL.revokeObjectURL(url)}
 async function saveRule(){let keyword=$('rKeyword').value.trim(),category=$('rCategory').value;if(!keyword){toast('Enter a keyword.');return}let {error}=await sb.from('category_rules').insert({user_id:user.id,keyword,category});if(error){toast(error.message);return}closeModal('ruleModal');$('rKeyword').value='';await loadData();toast('Rule added.')}
 async function deleteRule(id){let {error}=await sb.from('category_rules').delete().eq('id',id);if(error){toast(error.message);return}await loadData()}
 function switchTab(name){   document.querySelectorAll('.tab').forEach(b=>     b.classList.toggle('active',b.dataset.tab===name)   );    document.querySelectorAll('.section').forEach(s=>     s.classList.toggle('active',s.id===name)   );    window.scrollTo({top:0,left:0,behavior:'instant'}); }
-function wire(){ $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='txnModal')resetTxnModal();closeModal(b.dataset.close)});$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}resetTxnModal();$('fDate').value=today();$('fDesc').value='';$('fAmount').value='';$('fType').value='expense';$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');$('fType').dispatchEvent(new Event('change'));showModal('txnModal')};if($('mobileAddTxnBtn'))$('mobileAddTxnBtn').onclick=()=>$('addTxnBtn').click();$('fType').onchange = () => {
+function wire(){
+  $('statementFile').addEventListener('change', handleStatementFileChange);
+  $('authButton').onclick=authAction;$('toggleAuth').onclick=()=>{isSignup=!isSignup;$('authTitle').textContent=isSignup?'Create your account':'Welcome back';$('authButton').textContent=isSignup?'Create account':'Sign in';$('toggleAuth').textContent=isSignup?'Already have an account? Sign in':'Create a free account'};$('signOutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>switchTab(b.dataset.goto));document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{if(b.dataset.close==='txnModal')resetTxnModal();closeModal(b.dataset.close)});$('addTxnBtn').onclick=()=>{if(!accounts.length){toast('Add an account first.');return}resetTxnModal();$('fDate').value=today();$('fDesc').value='';$('fAmount').value='';$('fType').value='expense';$('transferTargetWrap').classList.toggle('hidden',$('fType').value!=='transfer');$('fType').dispatchEvent(new Event('change'));showModal('txnModal')};if($('mobileAddTxnBtn'))$('mobileAddTxnBtn').onclick=()=>$('addTxnBtn').click();$('fType').onchange = () => {
   $('transferTargetWrap').classList.toggle(
     'hidden',
     $('fType').value !== 'transfer'
