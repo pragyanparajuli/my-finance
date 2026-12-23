@@ -259,51 +259,36 @@ body:has(#rules.active) .hero {
 .more-link small{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
 .more-link>span:last-child{font-size:24px;color:var(--muted)}
 
-
-/* Fix recurring section horizontal overflow on mobile */
+/* Recurring mobile layout — match the fixed transaction-card grid */
 #recurring,
-#recurring *,
-#recurringList,
-#recurringList * {
-  box-sizing: border-box;
-}
-
-#recurring {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  overflow-x: hidden;
-}
-
+#recurring .section-head,
+#recurring > .card,
 #recurringList {
   width: 100%;
   max-width: 100%;
   min-width: 0;
 }
 
-#recurringList > .account {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0 !important;
-}
-
 @media (max-width: 760px) {
-  #recurring .section-head,
-  #recurring > .card {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
+  #recurring {
+    overflow-x: hidden;
   }
 
   #recurring .section-head {
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    gap: 12px;
   }
 
   #recurring .section-head > div {
-    width: 100%;
     min-width: 0;
+    width: 100%;
+  }
+
+  #recurring .section-head h2,
+  #recurring .section-head p {
+    overflow-wrap: anywhere;
   }
 
   #recurring #addRecurringBtn {
@@ -311,46 +296,75 @@ body:has(#rules.active) .hero {
   }
 
   #recurring > .card {
-    overflow: hidden;
     padding: 12px !important;
+    overflow: hidden;
   }
 
+  #recurringList {
+    overflow: hidden;
+  }
+
+  /* Same minmax grid used by the mobile Transactions rows. */
   #recurringList > .account {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px !important;
+    gap: 6px 10px !important;
+    align-items: start !important;
+    justify-content: stretch !important;
     width: 100%;
-    min-width: 0 !important;
     max-width: 100%;
+    min-width: 0 !important;
+    padding: 12px;
     overflow: hidden;
   }
 
   #recurringList > .account > div {
     min-width: 0 !important;
     max-width: 100%;
-    overflow-wrap: anywhere;
+    width: auto !important;
     white-space: normal !important;
+    overflow-wrap: anywhere;
   }
 
+  /* Description, account, category and schedule details */
   #recurringList > .account > div:first-child {
     grid-column: 1 / -1;
+    grid-row: 1;
   }
 
+  /* Amount stays to the right without forcing the card wider. */
   #recurringList > .account > div:nth-child(2) {
-    grid-column: 1 / -1;
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+    text-align: right;
+    white-space: nowrap !important;
+    overflow-wrap: normal;
   }
 
+  /* Action buttons wrap inside the card. */
   #recurringList > .account > div:last-child {
     grid-column: 1 / -1;
+    grid-row: 3;
     display: flex !important;
     flex-wrap: wrap;
     gap: 6px !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #recurringList .small-btn {
+    max-width: 100%;
+    padding: 8px 10px;
+    background: #f1f3f8;
+    border-radius: 9px;
   }
 
   #recurringModal .form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  #recurringModal .field,
   #recurringModal input,
   #recurringModal select {
     width: 100%;
@@ -358,7 +372,6 @@ body:has(#rules.active) .hero {
     min-width: 0;
   }
 }
-
 
 </style></head>
 <body>
