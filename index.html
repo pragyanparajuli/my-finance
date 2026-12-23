@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101827"><meta name="description" content="Private personal finance tracker with bank statement import and Excel export."><title>My Finance</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f332c"><meta name="description" content="Private personal finance tracker with bank statement import and Excel export."><title>My Finance</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root{--bg:#f3f5f9;--card:#fff;--ink:#172033;--muted:#788398;--line:#e8ebf1;--navy:#111c32;--blue:#526cf5;--green:#15966b;--red:#d65363;--shadow:0 12px 32px rgba(20,31,55,.07)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer}.app{max-width:1180px;margin:auto;padding:24px 22px 60px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;gap:12px;align-items:center}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#7186ff,#4658d9);display:grid;place-items:center;color:white;font-weight:800;font-size:21px;box-shadow:0 8px 18px #526cf544}.brand h1{font-size:20px;margin:0;letter-spacing:-.5px}.brand small{color:var(--muted)}.top-actions{display:flex;gap:9px;align-items:center}.pill{background:#e9edff;color:#4658d9;padding:8px 12px;border-radius:30px;font-size:12px;font-weight:700}.btn{border:0;border-radius:12px;padding:11px 15px;background:var(--navy);color:white;font-weight:650}.btn.secondary{background:#edf0f6;color:#26334b}.btn.blue{background:var(--blue)}.btn.danger{background:#fff0f1;color:var(--red)}.btn:disabled{opacity:.5;cursor:not-allowed}.hero{background:linear-gradient(120deg,#111c32,#263a62);color:white;border-radius:25px;padding:27px 30px;box-shadow:var(--shadow);display:flex;justify-content:space-between;gap:20px;align-items:center}.eyebrow{font-size:12px;color:#bdc9e5;letter-spacing:.08em;text-transform:uppercase}.balance{font-size:clamp(30px,5vw,43px);font-weight:750;letter-spacing:-1.5px;margin:8px 0}.balance-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.balance-toggle{border:1px solid #ffffff55;background:#ffffff18;color:#fff;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:650}.hero-note{font-size:13px;color:#c4cce0}.hero-stats{display:flex;gap:30px}.hero-stats div{min-width:105px}.hero-stats strong{display:block;font-size:20px;margin-top:7px}.positive{color:#5ce0ad}.negative{color:#ff9ba7}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:18px 0}.stat,.panel,.account{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:18px;box-shadow:0 4px 18px rgba(20,31,55,.025)}.stat label{font-size:12px;color:var(--muted)}.stat strong{display:block;font-size:22px;margin-top:8px;letter-spacing:-.5px}.layout{display:grid;grid-template-columns:1.25fr .75fr;gap:17px}.panel h2{font-size:16px;margin:0 0 15px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.panel-head h2{margin:0}.accounts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.account{box-shadow:none;padding:14px}.account .a-name{font-size:13px;color:var(--muted)}.account strong{display:block;font-size:18px;margin-top:7px}.account small{color:var(--muted)}.transactions{margin-top:17px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th{text-align:left;font-size:11px;color:var(--muted);font-weight:650;padding:10px 9px;border-bottom:1px solid var(--line)}td{padding:13px 9px;border-bottom:1px solid #f0f2f6;font-size:13px}td:nth-child(2){font-size:11px}tr:last-child td{border-bottom:0}.amount{text-align:right;font-weight:700}.tag{font-size:11px;background:#f0f2f8;color:#536078;padding:5px 8px;border-radius:20px}.muted{color:var(--muted)}.actions{display:flex;gap:8px;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select{border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;min-width:0;color:var(--ink)}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tabs{display:flex;gap:7px;margin:20px 0}.tab{border:0;border-radius:30px;background:#e9edf4;color:#536078;padding:9px 15px;font-size:13px;font-weight:650}.tab.active{background:var(--navy);color:white}.section{display:none}.section.active{display:block}.notice{background:#f2f5ff;border:1px solid #dfe5ff;color:#4a5b9b;border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.5;margin:12px 0}.empty{text-align:center;padding:35px 15px;color:var(--muted);font-size:13px}.modal-back{position:fixed;inset:0;background:#11182777;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}.modal-back.open{display:flex}.modal{background:white;border-radius:22px;padding:23px;width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:var(--shadow)}.modal h2{margin:0 0 17px}.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.auth{max-width:430px;margin:8vh auto;background:white;padding:28px;border-radius:24px;box-shadow:var(--shadow)}.auth h2{margin:0 0 7px}.auth p{color:var(--muted);font-size:13px;line-height:1.5}.hidden{display:none!important}.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:25px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#15213a;color:white;padding:12px 18px;border-radius:12px;box-shadow:var(--shadow);z-index:20;font-size:13px;max-width:90vw}.bar{height:8px;background:#edf0f6;border-radius:10px;overflow:hidden;margin-top:10px}.bar span{display:block;height:100%;background:var(--blue);border-radius:10px}.small-btn{border:0;background:transparent;color:var(--blue);font-weight:650;font-size:12px;padding:5px}.filelabel{display:inline-flex;align-items:center}.filelabel input{display:none}
@@ -452,6 +452,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   #recurringList .small-btn{min-height:40px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* v5: compact top area + pine and champagne theme */
+:root{--bg:#f1f4f2;--card:#fff;--ink:#14241f;--muted:#66756f;--line:#dfe6e2;--navy:#0f332c;--blue:#17624f;--gold:#d6b36a}
+body{background:var(--bg)}
+.hero,body .hero{background:linear-gradient(135deg,#0b2a24,#154a3d);border:1px solid #d6b36a66;box-shadow:0 14px 30px #0b2a2433;margin-bottom:12px;min-height:0}
+.hero .eyebrow,.hero-note{color:#d9c9a0}
+.balance-toggle{border-color:#d6b36a88;color:#f4e6c4}
+.logo,.mobile-add{background:#0f332c!important;color:var(--gold)!important;box-shadow:0 8px 20px #0f332c40}
+.btn.blue{background:var(--blue)}
+.pill,.analytics-period,.chart-mark,.tag{background:#e8f0ec;border-color:#d3e2db;color:#17624f}
+.mobile-nav .tab.active{background:#e8f0ec;color:#0f332c}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #17624f22}
+.txn-menu[open] summary{background:#e8f0ec}
+.analytics-head{align-items:center;margin:4px 2px 10px}
+.analytics-head .eyebrow,.analytics-head p{display:none}
+.analytics-head h2{margin:0;font-size:19px}
+.analytics-period{margin:0}
+@media(max-width:760px){.tabs{margin:0}.analytics-head{margin:0 1px 10px;align-items:center}}
 </style></head>
 <body>
 <div id="authView" class="auth">
@@ -526,7 +544,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
   <div class="field full"><label>Description</label><input id="rDescription" type="text" placeholder="e.g. Monthly office rent"></div>
   <div class="field"><label>From account</label><select id="rAccount"></select></div>
   <div class="field hidden" id="rTargetWrap"><label>Transfer to account</label><select id="rTargetAccount"></select></div>
-  <div class="field" id="rCategoryWrap"><label>Category</label><select id="rCategory"></select></div>
+  <div class="field" id="rCategoryWrap"><label>Category</label><select id="recCategory"></select></div>
   <div class="field"><label>Repeat every</label><input id="rInterval" type="number" min="1" max="365" value="1"></div>
   <div class="field"><label>Frequency</label><select id="rFrequency"><option value="daily">Day(s)</option><option value="weekly">Week(s)</option><option value="monthly" selected>Month(s)</option><option value="yearly">Year(s)</option></select></div>
   <div class="field"><label>First due date</label><input id="rStartDate" type="date"></div>
@@ -1124,7 +1142,7 @@ function resetRecurringForm(){
 }
 function updateRecurringType(){
  const type=$('rType').value;$('rTargetWrap').classList.toggle('hidden',type!=='transfer');$('rCategoryWrap').classList.toggle('hidden',type==='transfer');
- const cats=type==='income'?getIncomeCategories():type==='transfer'?['Transfer']:getExpenseCategories();fillSelect('rCategory',cats.map(c=>({value:c,label:c})));
+ const cats=type==='income'?getIncomeCategories():type==='transfer'?['Transfer']:getExpenseCategories();fillSelect('recCategory',cats.map(c=>({value:c,label:c})));
 }
 function openRecurringModal(){if(!accounts.length){toast('Add an account first.');return}resetRecurringForm();showModal('recurringModal')}
 function editRecurring(id){
@@ -1132,10 +1150,10 @@ function editRecurring(id){
  $('recurringModalTitle').textContent='Edit recurring transaction';$('saveRecurringBtn').textContent='Save changes';
  $('rType').value=r.txn_type;$('rAmount').value=r.amount;$('rDescription').value=r.description;$('rAccount').value=r.account_id;$('rTargetAccount').value=r.target_account_id||'';
  $('rInterval').value=r.interval_value;$('rFrequency').value=r.frequency;$('rStartDate').value=r.next_due_date;$('rEndDate').value=r.end_date||'';$('rMaxOccurrences').value=r.max_occurrences||'';
- updateRecurringType();$('rCategory').value=r.category||'';showModal('recurringModal');
+ updateRecurringType();$('recCategory').value=r.category||'';showModal('recurringModal');
 }
 async function saveRecurring(){
- const type=$('rType').value,amount=Number($('rAmount').value),account_id=$('rAccount').value,target_account_id=$('rTargetAccount').value,description=$('rDescription').value.trim(),category=type==='transfer'?'Transfer':$('rCategory').value,start_date=$('rStartDate').value,end_date=$('rEndDate').value||null,interval_value=Number($('rInterval').value),frequency=$('rFrequency').value,max_occurrences=$('rMaxOccurrences').value?Number($('rMaxOccurrences').value):null;
+ const type=$('rType').value,amount=Number($('rAmount').value),account_id=$('rAccount').value,target_account_id=$('rTargetAccount').value,description=$('rDescription').value.trim(),category=type==='transfer'?'Transfer':$('recCategory').value,start_date=$('rStartDate').value,end_date=$('rEndDate').value||null,interval_value=Number($('rInterval').value),frequency=$('rFrequency').value,max_occurrences=$('rMaxOccurrences').value?Number($('rMaxOccurrences').value):null;
  if(!description||!(amount>0)||!account_id||!start_date||!(interval_value>0)){toast('Complete the required fields.');return}
  if(type==='transfer'&&(!target_account_id||target_account_id===account_id)){toast('Choose a different destination account.');return}
  if(end_date&&end_date<start_date){toast('End date must be on or after the first due date.');return}
