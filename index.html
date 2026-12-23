@@ -373,6 +373,64 @@ body:has(#rules.active) .hero {
   }
 }
 
+
+/* Final mobile overflow guard for the Recurring screen */
+@media screen and (max-width: 760px) {
+  html, body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden !important;
+  }
+  .app {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  #recurring,
+  #recurring.section,
+  #recurring .section-head,
+  #recurring > .card,
+  #recurringList,
+  #recurringList > .account {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  #recurring,
+  #recurring > .card,
+  #recurringList,
+  #recurringList > .account {
+    overflow-x: clip !important;
+  }
+  #recurringList > .account {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto) !important;
+  }
+  #recurringList > .account > div:first-child {
+    grid-column: 1 / -1 !important;
+    min-width: 0 !important;
+  }
+  #recurringList > .account > div:nth-child(2) {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #recurringList > .account > div:last-child {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+  }
+  #recurringList .small-btn {
+    white-space: normal !important;
+  }
+}
 </style></head>
 <body>
 <div id="authView" class="auth">
