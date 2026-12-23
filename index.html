@@ -251,6 +251,13 @@ body:has(#rules.active) .hero {
     gap: 7px;
   }
 }
+
+.more-links{display:grid;gap:10px;margin-top:16px}
+.more-link{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+.more-link strong,.more-link small{display:block}
+.more-link strong{font-size:14px}
+.more-link small{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+.more-link>span:last-child{font-size:24px;color:var(--muted)}
 </style></head>
 <body>
 <div id="authView" class="auth">
@@ -277,7 +284,7 @@ body:has(#rules.active) .hero {
   <button class="tab" data-tab="transactions"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-3 3 3-3 3M20 17H5m4 3-3-3 3-3"/></svg></span><span>Transactions</span></button>
   <button class="tab" data-tab="pending"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/></svg></span><span>Pending <span id="mobilePendingCount" class="pending-count">0</span></span></button>
   <button class="tab" data-tab="accounts"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M3.5 9h17M7.5 15h3"/></svg></span><span>Accounts</span></button>
-  <button class="tab" data-tab="import"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></button>
+  <button class="tab" data-tab="more"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></span><span>More</span></button>
 </nav>
  <button class="mobile-add" id="mobileAddTxnBtn" aria-label="Add transaction" title="Add transaction">+</button>
  <section id="overview" class="section active">
@@ -301,6 +308,18 @@ body:has(#rules.active) .hero {
 <div id="ruleModal" class="modal-back"><div class="modal"><h2>Add categorisation rule</h2><div class="field"><label>Description contains</label><input id="rKeyword" placeholder="e.g. daraz"></div><div class="field"><label>Assign category</label><select id="rCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="ruleModal">Cancel</button><button class="btn blue" id="saveRuleBtn">Save rule</button></div></div></div>
 <div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="field"><label>Account</label><select id="pAccount"></select></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
  
+<section id="more" class="section">
+ <div class="panel">
+  <h2>More features</h2>
+  <p class="muted" style="font-size:13px;margin-top:-5px">Open the other tools in My Finance.</p>
+  <div class="more-links">
+   <button class="more-link" data-goto="import"><span><strong>Import / Export</strong><small>Import bank statements and export your records.</small></span><span aria-hidden="true">›</span></button>
+   <button class="more-link" data-goto="rules"><span><strong>Categories & rules</strong><small>Manage categories and automatic categorisation rules.</small></span><span aria-hidden="true">›</span></button>
+   <button class="more-link" data-goto="recurring"><span><strong>Recurring transactions</strong><small>Manage scheduled income, expenses and transfers.</small></span><span aria-hidden="true">›</span></button>
+  </div>
+ </div>
+</section>
+
 <section id="recurring" class="section">
  <div class="section-head"><div><h2>Automatic transactions</h2><p class="muted">Create transactions on a regular schedule, even when the app is closed.</p></div><button class="btn blue" id="addRecurringBtn">+ Add recurring</button></div>
  <div class="card" style="padding:16px"><div id="recurringList" class="empty">Loading recurring schedules…</div></div>
