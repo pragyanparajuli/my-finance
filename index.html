@@ -431,6 +431,27 @@ body:has(#rules.active) .hero {
     white-space: normal !important;
   }
 }
+
+/* v4: steady Recurring screen, pinned dialog buttons, polish */
+.modal{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;max-height:90vh;max-height:90dvh}
+.modal>*{flex-shrink:0;min-width:0;max-width:100%}
+.modal .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.modal .field,.modal input,.modal select{min-width:0;max-width:100%;width:100%}
+.modal input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:44px}
+.modal .modal-actions,.modal .modal-foot{position:sticky;bottom:-23px;z-index:3;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin:12px 0 -23px;padding:12px 0 23px;background:#fff;border-top:1px solid var(--line)}
+.modal-actions .btn,.modal-foot .btn{min-height:46px}
+#recurring,#recurringList{overflow-x:clip;touch-action:pan-y pinch-zoom}
+#recurringList>.account{border-radius:16px;margin-bottom:10px;box-shadow:0 4px 16px rgba(25,39,68,.05);font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn,.tab,.small-btn{touch-action:manipulation}
+@media(max-width:760px){
+  .modal{max-height:92vh;max-height:92dvh}
+  .modal .form-grid{grid-template-columns:minmax(0,1fr)}
+  .modal .modal-actions,.modal .modal-foot{bottom:calc(-18px - env(safe-area-inset-bottom));margin-bottom:calc(-18px - env(safe-area-inset-bottom));padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  #recurringList>.account>div:last-child{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));padding-top:8px;border-top:1px solid var(--line)}
+  #recurringList .small-btn{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head>
 <body>
 <div id="authView" class="auth">
