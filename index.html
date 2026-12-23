@@ -259,82 +259,106 @@ body:has(#rules.active) .hero {
 .more-link small{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
 .more-link>span:last-child{font-size:24px;color:var(--muted)}
 
-/* Focused mobile layout fix for Recurring transactions only */
+
+/* Fix recurring section horizontal overflow on mobile */
+#recurring,
+#recurring *,
+#recurringList,
+#recurringList * {
+  box-sizing: border-box;
+}
+
+#recurring {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+#recurringList {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#recurringList > .account {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0 !important;
+}
+
 @media (max-width: 760px) {
-  #recurring {
-    width: 100%;
-    max-width: 100%;
-    min-width: 0;
-    overflow-x: clip;
-  }
-  #recurring .section-head {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    width: 100%;
-    min-width: 0;
-  }
-  #recurring .section-head > div { min-width: 0; }
-  #recurring .section-head h2,
-  #recurring .section-head p { overflow-wrap: anywhere; }
-  #recurring #addRecurringBtn { width: 100%; }
+  #recurring .section-head,
   #recurring > .card {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+
+  #recurring .section-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #recurring .section-head > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  #recurring #addRecurringBtn {
+    width: 100%;
+  }
+
+  #recurring > .card {
+    overflow: hidden;
     padding: 12px !important;
   }
-  #recurringList { width: 100%; min-width: 0; }
+
   #recurringList > .account {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px !important;
     width: 100%;
-    max-width: 100%;
     min-width: 0 !important;
-    display: flex !important;
-    flex-direction: column;
-    align-items: stretch !important;
-    gap: 9px !important;
-    padding: 12px;
+    max-width: 100%;
+    overflow: hidden;
   }
+
   #recurringList > .account > div {
     min-width: 0 !important;
-    width: 100%;
+    max-width: 100%;
     overflow-wrap: anywhere;
-  }
-  #recurringList > .account > div:nth-child(2) {
     white-space: normal !important;
   }
+
+  #recurringList > .account > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  #recurringList > .account > div:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+
   #recurringList > .account > div:last-child {
+    grid-column: 1 / -1;
     display: flex !important;
     flex-wrap: wrap;
     gap: 6px !important;
   }
-  #recurringList .small-btn {
-    padding: 8px 10px;
-    background: #f1f3f8;
-    border-radius: 9px;
-  }
+
   #recurringModal .form-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
-  #recurringModal .field,
+
   #recurringModal input,
   #recurringModal select {
     width: 100%;
     max-width: 100%;
     min-width: 0;
   }
-  #recurringModal .modal-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  #recurringModal .modal-actions .btn {
-    flex: 1 1 120px;
-    min-width: 0;
-  }
 }
+
 
 </style></head>
 <body>
