@@ -477,8 +477,9 @@ body{background:var(--bg)}
 <div id="authView" class="auth">
  <div class="brand" style="margin-bottom:22px"><div class="logo">M</div><div><h1>My Finance</h1><small>Your money, clearly organised</small></div></div>
  <h2 id="authTitle">Welcome back</h2><p>Sign in to securely synchronise your accounts and transactions across your iPhone and computer.</p>
- <div class="field"><label>Select account</label><select id="authPerson" onchange="document.getElementById('authEmail').value=this.value"><option value="">Choose your name</option><option value="pragyanparajuli@gmail.com">Pragyan</option><option value="rijaldipina7@gmail.com">Dipina</option><option value="dhrubaprasadparajuli@gmail.com">Dhruba</option></select></div>
- <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="Choose your name above" readonly></div>
+ <div id="savedPeople"></div>
+ <div class="field hidden" id="authNameWrap"><label>Your name</label><input id="authName" type="text" autocomplete="name" maxlength="40"></div>
+ <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="Enter your email"></div>
  <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters"></div>
  <button class="btn blue" style="width:100%" id="authButton">Sign in</button>
  <p style="text-align:center;margin-top:12px"><button class="small-btn" id="forgotPasswordBtn" type="button">Forgot password?</button></p>
@@ -534,7 +535,7 @@ body{background:var(--bg)}
 <div id="txnModal" class="modal-back"><div class="modal"><h2>Add transaction</h2><div class="form-grid"><div class="field"><label>Date</label><input id="fDate" type="date"></div><div class="field"><label>Type</label><select id="fType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div></div><div class="field"><label>Description</label><input id="fDesc" placeholder="e.g. Grocery shopping"></div><div class="form-grid"><div class="field"><label>Amount (NPR)</label><input id="fAmount" type="number" min="0" step="0.01" placeholder="0.00"></div><div class="field"><label>Account</label><select id="fAccount"></select></div></div><div class="field hidden" id="transferTargetWrap"><label>Transfer to account</label><select id="fToAccount"></select></div><div class="field"><label>Category</label><select id="fCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="txnModal">Cancel</button><button class="btn blue" id="saveTxnBtn">Save transaction</button></div></div></div>
 <div id="accountModal" class="modal-back"><div class="modal"><h2>Add account</h2><div class="field"><label>Account name</label><input id="aName" placeholder="e.g. NIC Asia Savings"></div><div class="form-grid"><div class="field"><label>Type</label><select id="aKind"><option>Bank</option><option>Wallet</option><option>Cash</option><option>Credit card</option><option>Loan</option><option>Office</option><option>Other</option></select></div><div class="field"><label>Opening balance (NPR)</label><input id="aBalance" type="number" step="0.01" value="0"></div></div><div class="account-picture-editor"><div id="accountImagePreview" class="account-image-preview"><span>＋</span></div><div class="account-picture-controls"><label class="picture-upload-label" for="aImageFile">Choose picture</label><input id="aImageFile" type="file" accept="image/jpeg,image/png,image/webp"><button class="small-btn hidden" type="button" id="removeAccountImageBtn">Remove picture</button><small>Square images look best · JPG, PNG or WebP · Max 2 MB</small></div></div><div class="field"><label>Card colour</label><select id="aColor"><option value="#526cf5">Indigo</option><option value="#15966b">Emerald</option><option value="#e28b42">Amber</option><option value="#a16be0">Violet</option><option value="#df6474">Rose</option><option value="#2999b8">Ocean</option><option value="#34445f">Slate</option><option value="#bb8c36">Gold</option></select></div><div class="modal-foot"><button class="btn secondary" data-close="accountModal">Cancel</button><button class="btn blue" id="saveAccountBtn">Save account</button></div></div></div>
 <div id="ruleModal" class="modal-back"><div class="modal"><h2>Add categorisation rule</h2><div class="field"><label>Description contains</label><input id="rKeyword" placeholder="e.g. daraz"></div><div class="field"><label>Assign category</label><select id="rCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="ruleModal">Cancel</button><button class="btn blue" id="saveRuleBtn">Save rule</button></div></div></div>
-<div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="field"><label>Account</label><select id="pAccount"></select></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
+<div id="pendingEditModal" class="modal-back"><div class="modal"><h2>Edit pending transaction</h2><div class="field"><label>Date</label><input id="pDate" type="date"></div><div class="field"><label>Description</label><input id="pDesc" type="text"></div><div class="field"><label id="pAccountLabel">Account</label><select id="pAccount"></select></div><div class="field hidden" id="pToWrap"><label>To account</label><select id="pTo"></select></div><div class="form-grid"><div class="field"><label>Type</label><select id="pType"><option value="expense">Expense</option><option value="income">Income</option><option value="transfer">Transfer</option></select></div><div class="field"><label>Amount (NPR)</label><input id="pAmount" type="number" min="0" step="0.01"></div></div><div class="field"><label>Category</label><select id="pCategory"></select></div><div class="modal-foot"><button class="btn secondary" data-close="pendingEditModal">Cancel</button><button class="btn blue" id="savePendingEditBtn">Save changes</button></div></div></div>
  
 
 
@@ -601,11 +602,11 @@ const INCOME_CATEGORIES = [
 const FATHER_USER_ID = 'ddaddf74-a071-4bc0-8203-dc3b247d4f6a';
 
 const ACCOUNT_PROFILES = {
-  '2b804a74-1149-4226-9b30-3691131c75d3': {name:'Pragyan',email:'pragyanparajuli@gmail.com'},
-  'dbba418e-300b-41bf-aa69-6a8438b5c83d': {name:'Dipina',email:'rijaldipina7@gmail.com'},
-  'ddaddf74-a071-4bc0-8203-dc3b247d4f6a': {name:'Dhruba',email:'dhrubaprasadparajuli@gmail.com'}
+  '2b804a74-1149-4226-9b30-3691131c75d3': {name:'Pragyan'},
+  'dbba418e-300b-41bf-aa69-6a8438b5c83d': {name:'Dipina'},
+  'ddaddf74-a071-4bc0-8203-dc3b247d4f6a': {name:'Dhruba'}
 };
-function activeProfile(){return ACCOUNT_PROFILES[user?.id] || {name:'My Finance'};}
+function activeProfile(){return ACCOUNT_PROFILES[user?.id] || {name:user?.user_metadata?.name||user?.email?.split('@')[0]||'My Finance'};}
 
 
 const FATHER_EXPENSE_CATEGORIES = [
@@ -993,7 +994,7 @@ function renderPendingInbox() {
       <div class="pending-top">
         <div style="min-width:0">
           <div class="pending-description">${esc(t.description || 'Bank transaction')}</div>
-          <div class="pending-meta">${esc(t.txn_date || '')} · ${esc(account?.name || 'Laxmi Sunrise')} · ${esc(t.category || 'Others')}</div>
+          <div class="pending-meta">${esc(t.txn_date || '')} · ${esc(account?.name || 'No account: tap Edit')}${t.txn_type === 'transfer' ? ' → ' + esc(accounts.find(a => a.id === t.transfer_to_account_id)?.name || 'choose destination') : ''} · ${esc(t.category || 'Others')}</div>
         </div>
         <div class="pending-amount" style="color:${color}">${amount > 0 ? '+' : ''}${npr(amount)}</div>
       </div>
@@ -1021,13 +1022,17 @@ function openPendingEdit(id) {
   $('pDate').value = t.txn_date || today();
   $('pDesc').value = t.description || '';
   fillSelect('pAccount', accounts.map(a => ({value:a.id,label:a.name})));
+  fillSelect('pTo', accounts.map(a => ({value:a.id,label:a.name})), '<option value="">Choose account</option>');
+  $('pAccount').innerHTML = '<option value="">Choose account</option>' + $('pAccount').innerHTML;
   $('pAccount').value = t.account_id || '';
+  $('pTo').value = t.transfer_to_account_id || '';
   $('pType').value = ['expense','income','transfer'].includes(t.txn_type) ? t.txn_type : (Number(t.amount) >= 0 ? 'income' : 'expense');
   $('pAmount').value = Math.abs(Number(t.amount || 0));
   const type = $('pType').value;
   const categories = type === 'income' ? getIncomeCategories() : type === 'transfer' ? ['Transfer'] : getExpenseCategories();
   fillSelect('pCategory', categories.map(c => ({ value:c, label:c })));
   $('pCategory').value = type === 'transfer' ? 'Transfer' : (t.category || 'Others');
+  syncPendingTransfer();
   showModal('pendingEditModal');
 }
 
@@ -1037,17 +1042,20 @@ async function savePendingEdit() {
   const amountValue = Number($('pAmount').value);
   const type = $('pType').value;
   const account_id = $('pAccount').value;
+  const to = type === 'transfer' ? $('pTo').value : null;
+  if (type === 'transfer' && (!to || to === account_id)) { toast('Choose two different accounts.'); return; }
   const category = type === 'transfer' ? 'Transfer' : $('pCategory').value;
   const original = pendingInbox.find(x => x.id === editingPendingId);
   if (!editingPendingId || !date || !description || !(amountValue > 0) || !account_id) {
     toast('Enter a valid date, description, amount and account.');
     return;
   }
-  const signedAmount = type === 'income' ? amountValue : type === 'expense' ? -amountValue : (Number(original?.amount || 0) >= 0 ? amountValue : -amountValue);
+  const signedAmount = type === 'income' ? amountValue : -amountValue;
   const { error } = await sb.from('pending_transactions').update({
     txn_date: date,
     description,
     account_id,
+    transfer_to_account_id: to,
     amount: signedAmount,
     txn_type: type,
     category
@@ -1168,14 +1176,14 @@ async function deleteRecurring(id){if(!confirm('Delete this recurring schedule? 
 async function authAction(){
   if(!configured()){toast('First add your Supabase URL and key in index.html.');return}
   let email=$('authEmail').value.trim(),password=$('authPassword').value;
-  if(!email||!password){toast('Choose your name and enter your password.');return}
+  if(!email||!password){toast('Enter your email and password.');return}
   $('authButton').disabled=true;
   try{
-    let res=isSignup?await sb.auth.signUp({email,password}):await sb.auth.signInWithPassword({email,password});
+    let res=isSignup?await sb.auth.signUp({email,password,options:{data:{name:$('authName').value.trim()}}}):await sb.auth.signInWithPassword({email,password});
     if(res.error)throw res.error;
     if(isSignup&&!res.data.session){toast('Check your email to confirm your account, then sign in.');return}
     if(res.data.session){user=res.data.user;await enterApp()}
-  }catch(error){toast(error.message||'Sign-in failed.')}
+  }catch(error){toast(/database error saving/i.test(error.message)?'This email has not been invited yet.':(error.message||'Sign-in failed.'))}
   finally{$('authButton').disabled=false}
 }
 async function sendPasswordReset(){
@@ -1210,7 +1218,7 @@ async function saveRecoveredPassword(){
   location.reload();
 }
 
-async function enterApp(){ $('authView').classList.add('hidden');$('appView').classList.remove('hidden');$('signedInName').textContent=activeProfile().name;await loadData();await loadRecurring();if(!window._financeRealtime){window._financeRealtime=sb.channel('finance-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'accounts',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'category_rules',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'pending_transactions',filter:'user_id=eq.'+user.id},()=>loadPendingInbox()).subscribe()}}
+async function enterApp(){ rememberPerson();$('authView').classList.add('hidden');$('appView').classList.remove('hidden');$('signedInName').textContent=activeProfile().name;await loadData();await loadRecurring();if(!window._financeRealtime){window._financeRealtime=sb.channel('finance-sync-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'accounts',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'transactions',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'category_rules',filter:'user_id=eq.'+user.id},()=>loadData()).on('postgres_changes',{event:'*',schema:'public',table:'pending_transactions',filter:'user_id=eq.'+user.id},()=>loadPendingInbox()).subscribe()}}
 function accountImageUrl(a){if(!a?.image_path)return '';return sb.storage.from('account-images').getPublicUrl(a.image_path).data.publicUrl}
 function showAccountImagePreview(url){$('accountImagePreview').innerHTML=url?`<img src="${esc(url)}" alt="Account picture preview">`:'<span>＋</span>'}
 function resetAccountImageEditor(path=''){
@@ -1697,7 +1705,7 @@ async function deleteRule(id){let {error}=await sb.from('category_rules').delete
 function switchTab(name){   document.querySelectorAll('.tab').forEach(b=>     b.classList.toggle('active',b.dataset.tab===name)   );    document.querySelectorAll('.section').forEach(s=>     s.classList.toggle('active',s.id===name)   );    window.scrollTo({top:0,left:0,behavior:'instant'}); }
 function wire(){
   $('statementFile').addEventListener('change', handleStatementFileChange);
-  $('authPerson').onchange=()=>{$('authEmail').value=$('authPerson').value;};
+  
   $('addRecurringBtn').onclick=openRecurringModal;$('saveRecurringBtn').onclick=saveRecurring;$('rType').onchange=updateRecurringType;
   $('forgotPasswordBtn').onclick=sendPasswordReset;
   $('saveNewPasswordBtn').onclick=saveRecoveredPassword;
@@ -1711,11 +1719,11 @@ function wire(){
   $('forgotPasswordBtn').classList.toggle('hidden',isSignup);
   $('passwordRecoveryBox').classList.add('hidden');
 
-  $('authPerson').parentElement.classList.toggle('hidden',isSignup);
+  $('authNameWrap').classList.toggle('hidden',!isSignup);$('savedPeople').classList.toggle('hidden',isSignup);
 
-  $('authEmail').readOnly=!isSignup;
+  $('authEmail').readOnly=false;
   $('authEmail').value='';
-  $('authEmail').placeholder=isSignup?'Enter your email address':'Choose your name above';
+  $('authEmail').placeholder=isSignup?'Enter your email address':'Enter your email';
 
   $('authPassword').value='';
 };
@@ -1782,5 +1790,11 @@ async function boot(){
   }
 }
 
+function savedPeople(){try{return JSON.parse(localStorage.getItem('mf_people'))||[]}catch(e){return []}}
+function storePeople(list){try{localStorage.setItem('mf_people',JSON.stringify(list))}catch(e){}renderPeople()}
+function rememberPerson(){if(!user?.email)return;storePeople([...savedPeople().filter(p=>p.email!==user.email),{name:activeProfile().name,email:user.email}])}
+function renderPeople(){const box=$('savedPeople');box.innerHTML='';savedPeople().forEach(p=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-bottom:8px';const pick=document.createElement('button');pick.type='button';pick.className='btn secondary';pick.style.flex='1';pick.textContent=p.name;pick.onclick=()=>{$('authEmail').value=p.email;$('authPassword').focus()};const del=document.createElement('button');del.type='button';del.className='small-btn';del.textContent='Remove';del.onclick=()=>storePeople(savedPeople().filter(x=>x.email!==p.email));row.append(pick,del);box.append(row)})}
+function syncPendingTransfer(){const tr=$('pType').value==='transfer',t=pendingInbox.find(x=>x.id===editingPendingId);$('pToWrap').classList.toggle('hidden',!tr);$('pAccountLabel').textContent=tr?'From account':'Account';if(tr&&Number(t?.amount)>0&&!$('pTo').value){$('pTo').value=t.account_id||'';$('pAccount').value=''}else if(!tr&&Number(t?.amount)>0&&t.account_id){$('pAccount').value=t.account_id}}
+renderPeople();$('pType').addEventListener('change',syncPendingTransfer);
 boot();
 </script></body></html>
